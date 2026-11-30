@@ -32,8 +32,9 @@ jobs:
               - "**"
               - "!.github/**"
               - ".github/workflows/pr.yml"
-              - "!README.md"
               - "!docs/**"
+              - "!**/*.md"
+              - "!LICENSE"
             site:
               - "docs/**"
               - "CHANGELOG.md"
