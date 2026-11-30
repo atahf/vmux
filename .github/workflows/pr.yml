@@ -100,10 +100,46 @@ jobs:
       - run: bun run build
         working-directory: docs
 
+  rust-checks:
+    name: Rust checks ${{ matrix.platform }}
+    needs:
+      - changed-files
+    if: ${{ needs.changed-files.outputs.code == 'true' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+          - platform: macos
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-rust
+        with:
+          cache: rust-checks
+
+      - name: cargo clippy and cargo test
+        run: cargo test --workspace --all-targets --locked
+        env:
+          CARGO_INCREMENTAL: 0
+          CARGO_PROFILE_DEV_DEBUG: 0
+          RUSTC_WORKSPACE_WRAPPER: clippy-driver
+          RUSTFLAGS: -D warnings
+
   pr-build:
     name: Build ${{ matrix.platform }} ${{ matrix.arch }}
     needs:
-      - code-checks
+      - changed-files
+    if: ${{ needs.changed-files.outputs.code == 'true' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -119,11 +155,13 @@ jobs:
           - platform: windows
             arch: x64
             runner: windows-latest
+            target: x86_64-pc-windows-msvc
             installer: release/vmux-*-windows-*-setup.exe
             app: target/x86_64-pc-windows-msvc/release/vmux.exe
           - platform: macos
             arch: arm64
             runner: macos-15
+            target: aarch64-apple-darwin
             installer: release/vmux-*-macos-*.dmg
             app: target/aarch64-apple-darwin/release/bundle/macos/vmux.app
     env:
@@ -134,21 +172,10 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@v2.2.0
+      - uses: $/.github/actions/setup-rust
         with:
-          bun-version-file: "package.json"
-
-      - run: bun install --frozen-lockfile
-
-      - run: bun run build
-
-      - name: cargo clippy and cargo test
-        run: cargo test --workspace --all-targets --locked
-        env:
-          CARGO_INCREMENTAL: 0
-          CARGO_PROFILE_DEV_DEBUG: 0
-          RUSTC_WORKSPACE_WRAPPER: clippy-driver
-          RUSTFLAGS: -D warnings
+          cache: installer
+          target: ${{ matrix.target }}
 
       - name: Build Windows installer
         if: matrix.platform == 'windows'
@@ -158,9 +185,7 @@ jobs:
         if: matrix.platform == 'macos'
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: "true"
-        run: |
-          rustup target add aarch64-apple-darwin
-          bun run build:mac --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        run: bun run build:mac --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
       - name: Collect the installer
         env:
@@ -267,6 +292,7 @@ jobs:
       - changed-files
       - code-checks
       - site-checks
+      - rust-checks
       - pr-build
     if: ${{ !cancelled() }}
     steps:
