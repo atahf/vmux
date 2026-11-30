@@ -1,0 +1,93 @@
+name: Rust Cache
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - "src-tauri/Cargo.toml"
+      - ".github/actions/setup-rust/action.yml"
+      - ".github/workflows/rust-cache.yml"
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  rust-checks:
+    name: Warm rust-checks ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+          - platform: macos
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-rust
+        with:
+          cache: rust-checks
+          save-cache: "true"
+
+      - name: Compile clippy and the Rust tests
+        run: cargo test --workspace --all-targets --locked --no-run
+        env:
+          CARGO_INCREMENTAL: 0
+          CARGO_PROFILE_DEV_DEBUG: 0
+          RUSTC_WORKSPACE_WRAPPER: clippy-driver
+          RUSTFLAGS: -D warnings
+
+  installer:
+    name: Warm installer ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - platform: macos
+            runner: macos-15
+            target: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-rust
+        with:
+          cache: installer
+          target: ${{ matrix.target }}
+          save-cache: "true"
+
+      - name: Build Windows installer
+        if: matrix.platform == 'windows'
+        run: bun run build:win --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Build macOS disk image
+        if: matrix.platform == 'macos'
+        env:
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
+        run: bun run build:mac --config '{"bundle":{"createUpdaterArtifacts":false}}'

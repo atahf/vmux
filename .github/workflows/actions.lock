@@ -14,6 +14,7 @@ workflows:
         - 'actions/create-github-app-token@v3.4.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'oven-sh/setup-bun@v2.2.0'
+        - 'swatinem/rust-cache@v2.9.3'
         - 'tj-actions/changed-files@v47.0.6'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
@@ -22,6 +23,10 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'changesets/action@v2.1.2'
         - 'oven-sh/setup-bun@v2.2.0'
+    '.github/workflows/rust-cache.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'oven-sh/setup-bun@v2.2.0'
+        - 'swatinem/rust-cache@v2.9.3'
 dependencies:
     'actions-rust-lang/setup-rust-toolchain@v2.0.1':
         ref: 'v2.0.1'
@@ -78,6 +83,11 @@ dependencies:
         owner_id: 108928776
         repo_id: 512644635
     'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0':
+        ref: 'v2.9.3'
+        commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
+        owner_id: 580492
+        repo_id: 298565987
+    'swatinem/rust-cache@v2.9.3':
         ref: 'v2.9.3'
         commit: 'sha1-d1527c8f67ef9af357290475d4af4b0fab8f12e0'
         owner_id: 580492
