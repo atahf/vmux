@@ -1,6 +1,6 @@
 [package]
 name = "vmux"
-version = "0.0.1"
+version = "0.0.2"
 description = "Your streaming platforms in one window, each account signed in on its own."
 authors = ["atahf"]
 license = "MIT"
