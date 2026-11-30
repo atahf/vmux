@@ -1,0 +1,219 @@
+name: Release
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changesets:
+    name: Update the release PR or tag the release
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    concurrency:
+      group: ${{ github.workflow }}-changesets
+      cancel-in-progress: false
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Check vmux-bot credentials
+        env:
+          VMUX_BOT_CLIENT_ID: ${{ vars.VMUX_BOT_CLIENT_ID }}
+          VMUX_BOT_PRIVATE_KEY: ${{ secrets.VMUX_BOT_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$VMUX_BOT_CLIENT_ID" || -z "$VMUX_BOT_PRIVATE_KEY" ]]; then
+            echo "::error::Set the VMUX_BOT_CLIENT_ID variable and the VMUX_BOT_PRIVATE_KEY secret"
+            exit 1
+          fi
+
+      - id: vmux-bot
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.VMUX_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.VMUX_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ steps.vmux-bot.outputs.token }}
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - run: bun install --frozen-lockfile --ignore-scripts
+
+      - id: next
+        name: Name the release PR after the version it makes
+        run: |
+          bun run changeset status --output "$RUNNER_TEMP/changeset-status.json"
+          version="$(jq -r '.releases[] | select(.name == "vmux") | .newVersion' "$RUNNER_TEMP/changeset-status.json")"
+          echo "title=Release vmux${version:+ $version}" >> "$GITHUB_OUTPUT"
+
+      - id: changesets
+        uses: changesets/action@v2.1.2
+        with:
+          version-script: bun run release:version
+          publish-script: bun run release:tag
+          commit-message: ${{ steps.next.outputs.title }}
+          pr-title: ${{ steps.next.outputs.title }}
+          github-token: ${{ steps.vmux-bot.outputs.token }}
+
+      - id: tag
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs.published-packages }}
+        run: |
+          version="$(jq -r '.[] | select(.name == "vmux") | .version' <<< "$PUBLISHED_PACKAGES")"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.platform }} ${{ matrix.arch }}
+    needs: changesets
+    if: ${{ needs.changesets.outputs.published == 'true' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: windows
+            arch: x64
+            runner: windows-latest
+          - platform: macos
+            arch: arm64
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.changesets.outputs.tag }}
+          persist-credentials: false
+
+      - name: Check updater signing credentials
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$TAURI_SIGNING_PRIVATE_KEY" ]]; then
+            echo "::error::Set the TAURI_SIGNING_PRIVATE_KEY secret"
+            exit 1
+          fi
+
+      - name: Check Apple signing and notarization credentials
+        if: matrix.platform == 'macos'
+        env:
+          MAC_CERTIFICATE_P12_BASE64: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
+          MAC_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          for name in MAC_CERTIFICATE_P12_BASE64 MAC_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Set the $name repository secret"
+              missing=true
+            fi
+          done
+          [[ -z "$missing" ]]
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build Windows installer
+        if: matrix.platform == 'windows'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: bun run build:win
+
+      - name: Build, sign and notarize macOS app
+        if: matrix.platform == 'macos'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.MAC_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
+        run: |
+          export APPLE_API_KEY_PATH="$RUNNER_TEMP/apple-api-key.p8"
+          printf '%s' "$APPLE_API_KEY_P8" > "$APPLE_API_KEY_PATH"
+          trap 'rm -f "$APPLE_API_KEY_PATH"' EXIT
+          rustup target add aarch64-apple-darwin
+          bun run build:mac
+
+      - name: Verify Apple signature and notarization
+        if: matrix.platform == 'macos'
+        env:
+          APP: target/aarch64-apple-darwin/release/bundle/macos/vmux.app
+        run: |
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          spctl --assess --type execute --verbose=2 "$APP"
+          xcrun stapler validate "$APP"
+
+      - name: Collect the installers
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: bun scripts/collect-installers.ts "$PLATFORM" "$(jq -r .version package.json)"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-${{ matrix.platform }}-${{ matrix.arch }}
+          path: release/vmux-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  attach:
+    name: Attach the installers to the release
+    needs:
+      - changesets
+      - build
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    steps:
+      - id: vmux-bot
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.VMUX_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.VMUX_BOT_PRIVATE_KEY }}
+          permission-contents: write
+
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ needs.changesets.outputs.tag }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
+      - name: Write the update manifest the installed copies read
+        env:
+          TAG: ${{ needs.changesets.outputs.tag }}
+        run: bun scripts/updater-manifest.ts "$TAG"
+
+      - env:
+          GH_TOKEN: ${{ steps.vmux-bot.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.changesets.outputs.tag }}
+        run: gh release upload "$TAG" release/* --clobber

@@ -1,0 +1,10 @@
+{
+  "$schema": "../node_modules/@changesets/config/schema.json",
+  "baseBranch": "main",
+  "changelog": "./changelog.mjs",
+  "format": false,
+  "privatePackages": {
+    "version": true,
+    "tag": true
+  }
+}

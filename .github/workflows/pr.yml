@@ -1,0 +1,235 @@
+name: PR Checks
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changed-files:
+    runs-on: ubuntu-slim
+    outputs:
+      code: ${{ steps.changed-files.outputs.code_any_changed }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - id: changed-files
+        uses: tj-actions/changed-files@v47.0.6
+        with:
+          files_yaml: |
+            code:
+              - "**"
+              - "!.github/**"
+              - ".github/workflows/pr.yml"
+              - "!README.md"
+
+      - name: Print gates
+        run: |
+          echo "code=${{ steps.changed-files.outputs.code_any_changed }}"
+
+  code-checks:
+    runs-on: ubuntu-slim
+    needs:
+      - changed-files
+    if: ${{ needs.changed-files.outputs.code == 'true' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - run: bun install --frozen-lockfile
+      - run: bun run format:check
+      - run: bun run lint:check
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run build
+      - uses: actions-rust-lang/setup-rust-toolchain@v2.0.1
+        with:
+          components: rustfmt
+          cache: false
+      - run: cargo fmt --all --check
+
+  pr-build:
+    name: Build ${{ matrix.platform }} ${{ matrix.arch }}
+    needs:
+      - code-checks
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            arch: x64
+            runner: windows-latest
+            installer: release/vmux-*-windows-*-setup.exe
+            app: target/x86_64-pc-windows-msvc/release/vmux.exe
+          - platform: macos
+            arch: arm64
+            runner: macos-15
+            installer: release/vmux-*-macos-*.dmg
+            app: target/aarch64-apple-darwin/release/bundle/macos/vmux.app
+    env:
+      ARTIFACT_NAME: vmux-pr-${{ github.event.pull_request.number }}-${{ matrix.platform }}-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - run: bun install --frozen-lockfile
+
+      - run: bun run build
+
+      - name: cargo clippy and cargo test
+        run: cargo test --workspace --all-targets --locked
+        env:
+          CARGO_INCREMENTAL: 0
+          CARGO_PROFILE_DEV_DEBUG: 0
+          RUSTC_WORKSPACE_WRAPPER: clippy-driver
+          RUSTFLAGS: -D warnings
+
+      - name: Build Windows installer
+        if: matrix.platform == 'windows'
+        run: bun run build:win --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Build macOS disk image
+        if: matrix.platform == 'macos'
+        env:
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
+        run: |
+          rustup target add aarch64-apple-darwin
+          bun run build:mac --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+      - name: Collect the installer
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: bun scripts/collect-installers.ts "$PLATFORM" "$(jq -r .version package.json)"
+
+      - name: Delete this PR's earlier build
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/artifacts?name=$ARTIFACT_NAME" --jq '.artifacts[].id' |
+            while read -r artifact_id; do
+              gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$artifact_id"
+            done
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ${{ matrix.installer }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+      - name: Check what vmux leaves on disk after quitting
+        env:
+          APP: ${{ matrix.app }}
+        run: bun scripts/leak-test.ts "$APP"
+
+  pr-build-comment:
+    name: Comment with build links
+    needs:
+      - pr-build
+    if: ${{ !cancelled() && (needs.pr-build.result == 'success' || needs.pr-build.result == 'failure') && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      MARKER: "<!-- vmux-pr-build -->"
+    steps:
+      - name: Check vmux-bot credentials
+        env:
+          VMUX_BOT_CLIENT_ID: ${{ vars.VMUX_BOT_CLIENT_ID }}
+          VMUX_BOT_PRIVATE_KEY: ${{ secrets.VMUX_BOT_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$VMUX_BOT_CLIENT_ID" || -z "$VMUX_BOT_PRIVATE_KEY" ]]; then
+            echo "::error::Set the VMUX_BOT_CLIENT_ID variable and the VMUX_BOT_PRIVATE_KEY secret"
+            exit 1
+          fi
+
+      - id: vmux-bot
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.VMUX_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.VMUX_BOT_PRIVATE_KEY }}
+          permission-pull-requests: write
+
+      - name: Write the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          artifact_ids="$(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --jq '.artifacts[] | {(.name): .id}' | jq -s 'add // {}')"
+
+          build_line() {
+            local title="$1" name="vmux-pr-$PR_NUMBER-$2" artifact_id
+            artifact_id="$(jq -r --arg name "$name" '.[$name] // empty' <<< "$artifact_ids")"
+            if [[ -n "$artifact_id" ]]; then
+              echo "- $title: [$name]($run_url/artifacts/$artifact_id)"
+            else
+              echo "- $title: build failed, see [the run]($run_url)"
+            fi
+          }
+
+          {
+            echo "$MARKER"
+            echo "Builds of ${HEAD_SHA::7}, kept for 1 day:"
+            echo
+            build_line "Windows x64" windows-x64
+            build_line "macOS arm64" macos-arm64
+          } > comment.md
+
+      - name: Replace the earlier build comment
+        env:
+          GH_TOKEN: ${{ steps.vmux-bot.outputs.token }}
+          BOT_LOGIN: ${{ steps.vmux-bot.outputs.app-slug }}[bot]
+        run: |
+          gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == env.BOT_LOGIN and (.body | startswith(env.MARKER))) | .id' |
+            while read -r comment_id; do
+              gh api --method DELETE "repos/$GH_REPO/issues/comments/$comment_id"
+            done
+          gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" -F body=@comment.md --silent
+
+  pr-ok:
+    runs-on: ubuntu-slim
+    needs:
+      - changed-files
+      - code-checks
+      - pr-build
+    if: ${{ !cancelled() }}
+    steps:
+      - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
