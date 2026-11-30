@@ -35,12 +35,15 @@ impl TauriUpdater {
         self.found.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn install(&self) -> bool {
+    fn install(&self, opens_again_after_installing: bool) -> bool {
         let found = self.found();
         let (Some(update), Some(bytes)) = (&found.update, &found.downloaded) else {
             return false;
         };
-        match update.install(bytes) {
+        let installing = update
+            .clone()
+            .restart_after_install(opens_again_after_installing);
+        match installing.install(bytes) {
             Ok(()) => true,
             Err(error) => {
                 tell_the_hub(&self.app, UpdateEvent::Failed(failure_of(&error)));
@@ -120,21 +123,20 @@ impl Updater for TauriUpdater {
     }
 
     fn restart_and_install(&mut self) {
-        if cfg!(target_os = "macos") {
-            self.install_on_quit = true;
-            self.opens_again_after_quitting = true;
-            on_the_hub(&self.app, |hub| hub.quit());
-        } else if self.install() {
-            self.app.restart();
-        }
+        self.install_on_quit = true;
+        self.opens_again_after_quitting = true;
+        on_the_hub(&self.app, |hub| hub.quit());
     }
 
     fn install_if_asked_before_quitting(&mut self) {
-        if self.install_on_quit {
-            self.install();
+        let installed = self.install_on_quit && self.install(self.opens_again_after_quitting);
+        if !self.opens_again_after_quitting {
+            return;
         }
-        if self.opens_again_after_quitting {
+        if cfg!(target_os = "macos") {
             self.app.state::<Profile>().open_again_after_vmux_exits();
+        } else if !installed {
+            self.app.restart();
         }
     }
 }
