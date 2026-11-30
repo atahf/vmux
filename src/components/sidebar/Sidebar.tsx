@@ -37,7 +37,10 @@ export function Sidebar() {
     home: !state.activeId,
   };
   const [platformsScroller, setPlatformsScroller] = useState<HTMLElement | null>(null);
-  const { shown, dragged, tileDragProps, listDropProps } = useDragToReorder(useShownPlatforms());
+  const { shown, dragged, tileDragProps } = useDragToReorder(
+    useShownPlatforms(),
+    platformsScroller,
+  );
   const os = state.window.os;
   const shortcuts = shortcutsFor(os);
   const withShortcut = (label: string, accelerator: string) =>
@@ -49,7 +52,6 @@ export function Sidebar() {
         ref={setPlatformsScroller}
         className="min-h-0 w-full flex-1 overflow-y-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Platforms"
-        {...listDropProps}
       >
         <VirtualList
           items={shown}
