@@ -1,0 +1,51 @@
+name: Docs
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - "CHANGELOG.md"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build and publish to GitHub Pages
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: docs
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - run: bun install --frozen-lockfile
+        working-directory: docs
+
+      - run: bun run build
+        working-directory: docs
+
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: docs/dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

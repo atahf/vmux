@@ -1,0 +1,67 @@
+---
+layout: ../../layouts/Doc.astro
+slug: ""
+title: Getting started
+description: Install vmux, add your first platform and find your way around the window.
+---
+
+import Keys from "../../components/Keys.astro";
+import Mockup from "../../components/Mockup.astro";
+import hero from "../../assets/mockups/hero.webp";
+
+## What vmux is
+
+vmux is a desktop app that keeps all your streaming platforms in one window. Each platform gets a
+tab in the sidebar and its own saved sign-in, so you can switch from one to another without signing
+in again, and keep two accounts of the same site signed in at once.
+
+vmux doesn't bring its own browser. Each platform is a page of your system's own web engine:
+WebView2 (Microsoft Edge) on Windows and WebKit (Safari) on macOS. Protected video plays with the
+DRM those engines bring, PlayReady or Widevine on Windows and FairPlay on macOS, the same way it
+does in Edge or Safari.
+
+<Mockup src={hero} alt="The vmux window with its sidebar of platforms" eager />
+
+## What you need
+
+- **Windows**: Windows 10 or 11 on an x64 PC, with WebView2, which Windows already has.
+- **macOS**: a Mac with Apple silicon and macOS 14 Sonoma or later.
+
+## Install
+
+Download the installer for your system from the
+[download page](/releases/).
+
+- **Windows**: run `vmux-<version>-windows-x64-setup.exe`. It installs vmux for your account,
+  without asking anything, and opens it. The installer isn't code-signed yet, so Windows SmartScreen
+  may warn you first: choose **More info**, then **Run anyway**.
+- **macOS**: open `vmux-<version>-macos-arm64.dmg` and drag vmux into Applications. The app is signed with a Developer ID
+  and notarized by Apple.
+
+The first time vmux starts, it makes a key to encrypt its files and asks the Keychain or Credential
+Manager to keep it. On macOS, allow it. If you deny it, vmux closes without changing anything.
+
+## Add your first platform
+
+1. Click the **+** under the platforms in the sidebar, or press <Keys mac="Cmd+T" /> on macOS or
+   <Keys windows="Ctrl+T" /> on Windows.
+2. Type the site's address. `example.com` is enough.
+3. Give it an ID, such as `example`. The ID names the platform's saved sign-in and can't be changed
+   later.
+4. Sign in on the page that opens. vmux keeps you signed in from then on.
+
+vmux reads the site's name and icon from its home page. You can rename the platform later in
+**Settings → Platforms**.
+
+## Around the window
+
+- **The sidebar** holds one tile per platform. Click a tile to show that platform, or press
+  <Keys mac="Cmd+1" /> to <Keys mac="Cmd+9" />.
+- **The Launchpad** (<Keys mac="Cmd+L" />) finds a platform by name as you type.
+- **The title bar** shows a page's address when it leaves its platform's site or isn't secure, since
+  vmux has no address bar.
+- **Settings** (<Keys mac="Cmd+," />) has your platforms, the shortcuts, and under **About** the version,
+  updates and **Lock vmux**.
+
+On Windows, use <Keys windows="Ctrl" /> wherever these pages say <Keys mac="Cmd" />. The
+[shortcuts](/docs/shortcuts/) page has the full list for both systems.

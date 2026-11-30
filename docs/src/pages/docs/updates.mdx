@@ -1,0 +1,26 @@
+---
+layout: ../../layouts/Doc.astro
+slug: updates
+title: Updates
+description: How vmux keeps itself up to date, and how to choose when it does.
+---
+
+**Settings → About** shows the version you have and lets you choose how vmux updates.
+
+## Update automatically
+
+With **Update automatically** on, vmux checks for a new version when it starts
+and every 6 hours. It downloads a new version on its own and installs it the next time it quits. You
+can also restart into it straight away.
+
+## Updating by hand
+
+**Update automatically** is off until you turn it on. While it's off, vmux never checks on its own. Choose **Check for updates** when you want to, then choose
+whether to download a version it finds and when to restart into it.
+
+## Where updates come from
+
+vmux reads its updates from the
+[releases on GitHub](https://github.com/atahf/vmux/releases), and installs only updates signed with
+its own key, whose public half is built into vmux. What changed in each version is on the
+[download page](/releases/).

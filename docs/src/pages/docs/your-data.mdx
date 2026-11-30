@@ -1,0 +1,58 @@
+---
+layout: ../../layouts/Doc.astro
+slug: your-data
+title: Your data
+description: What vmux keeps, how it's encrypted, and how to move a sign-in to another computer.
+---
+
+## What vmux keeps
+
+When vmux quits, it keeps only each platform's sign-in: its cookies and the site's own storage.
+Caches, browsing and download history and form data are cleared, and autofill is off.
+
+- Turn on **Sign out when vmux quits** for a platform to wipe its sign-in too, each time vmux quits.
+- Turn off **Resume where you left off** in **Settings → Platforms** and vmux stops saving the last
+  page of each platform.
+
+vmux has no account and no servers of its own. It talks to the sites you add, and to GitHub when it
+checks for updates. On Windows, Microsoft Defender SmartScreen checks the pages platforms open, as
+it does in Edge.
+
+## vmux's own files
+
+vmux's own files, such as the list of your platforms and their icons, are encrypted with a key that
+the system keeps for vmux: the login Keychain on macOS, Credential Manager on Windows. The key never
+lies in vmux's folder, so a copy of that folder can't be read elsewhere.
+
+If the key is lost, vmux starts fresh, with no platforms. If the system won't give vmux its key, for
+example because you chose **Deny**, vmux closes without changing anything.
+
+## Cookies and site storage
+
+The browser data of your platforms is encrypted while vmux is closed.
+
+- **macOS**: it lives in an encrypted disk image, `engine-data.sparsebundle` in vmux's Application
+  Support folder, whose password the Keychain keeps. vmux attaches it, hidden from Finder, when it
+  starts and detaches it after it quits.
+- **Windows**: vmux turns on Windows file encryption (EFS) for its folder, where Windows has it. EFS
+  isn't there on Windows Home or on FAT and exFAT drives. The first time, Windows may suggest backing
+  up your file encryption key.
+
+## Moving a sign-in to another computer
+
+**Settings → Platforms** can export a platform's sign-in to a `.vmux` file and import it again, on
+this computer or another.
+
+1. Open the platform in **Settings → Platforms** and choose **Export**.
+2. Choose a passphrase of at least 8 characters, then where to save the file.
+3. On the other computer, add a platform on the same site and choose **Import**.
+4. Type the same passphrase, then pick the file.
+
+vmux doesn't keep the passphrase, so a file is no use without it. A file holds the sign-in of one
+site, and vmux imports it only into a platform on that same site.
+
+## Lock vmux
+
+**Settings → About → Lock vmux** makes vmux ask for Windows Hello, or Touch ID or your Mac password,
+each time it starts. If you cancel, vmux quits. [Security](/docs/security/) explains what it protects
+against on each system.

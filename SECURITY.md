@@ -32,3 +32,5 @@ It can't protect against malware that runs while vmux is open or with admin righ
 other programs running as you can read the sign-ins of platforms even while vmux is closed, unless
 they sign out when vmux quits. Full-disk encryption is still the best protection for a lost or
 stolen computer.
+
+The [security page](https://vmux.atahf.dev/docs/security/) on the website has more detail.
