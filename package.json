@@ -1,6 +1,6 @@
 {
   "name": "vmux",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "Your streaming platforms in one window, each account signed in on its own.",
   "homepage": "https://github.com/atahf/vmux",
