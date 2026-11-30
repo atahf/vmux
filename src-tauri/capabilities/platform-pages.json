@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "platform-pages",
+  "description": "Streaming sites, which may only tell vmux what their page does.",
+  "webviews": ["platform-*"],
+  "remote": {
+    "urls": ["https://*:*/*", "http://*:*/*"]
+  },
+  "permissions": ["allow-platform-page-said"]
+}

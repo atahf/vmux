@@ -1,0 +1,62 @@
+{
+  "name": "vmux",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Your streaming platforms in one window, each account signed in on its own.",
+  "homepage": "https://github.com/atahf/vmux",
+  "bugs": "https://github.com/atahf/vmux/issues",
+  "license": "MIT",
+  "author": "atahf",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/atahf/vmux.git"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:mac": "tauri build --target aarch64-apple-darwin --bundles app,dmg",
+    "build:win": "tauri build --target x86_64-pc-windows-msvc --bundles nsis",
+    "dev": "tauri dev",
+    "tauri": "tauri",
+    "typecheck": "bun check -b",
+    "test": "bun test --tsconfig-override tsconfig.bun.json src scripts",
+    "format:check": "oxfmt --check",
+    "format:fix": "oxfmt",
+    "lint:check": "oxlint src scripts .changeset *.config.ts",
+    "lint:fix": "oxlint --fix src scripts .changeset *.config.ts",
+    "changeset": "changeset",
+    "release:version": "changeset version && bun scripts/cargo-version.ts && oxfmt",
+    "release:tag": "changeset git-tag",
+    "actions:lock": "gh actions-lock",
+    "actions:verify": "gh actions-lock --verify --fail-on-warning",
+    "site:format:check": "oxfmt --check docs",
+    "site:lint:check": "oxlint docs",
+    "site:lint:fix": "oxlint --fix docs"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.1.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.108.4",
+    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-virtual": "3.14.28",
+    "@tanstack/router-plugin": "1.170.0",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/cli": "2.13.0",
+    "@types/bun": "1.4.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "fuse.js": "7.5.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.0"
+  },
+  "engines": {
+    "bun": "1.4.5"
+  },
+  "packageManager": "bun@1.4.5"
+}

@@ -1,0 +1,82 @@
+[package]
+name = "vmux"
+version = "0.0.0"
+description = "Your streaming platforms in one window, each account signed in on its own."
+authors = ["atahf"]
+license = "MIT"
+repository = "https://github.com/atahf/vmux"
+edition = "2024"
+rust-version = "1.93"
+
+[lib]
+name = "vmux_lib"
+
+[build-dependencies]
+tauri-build = { version = "2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.13.0", features = ["devtools", "unstable"] }
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = [
+  "rustls-tls",
+  "system-proxy",
+] }
+tauri-plugin-dialog = { version = "2.8.4", default-features = false }
+tauri-plugin-single-instance = "2.5.5"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["net", "sync", "time"] }
+uuid = { version = "1", features = ["v5"] }
+regex = "1"
+base64 = "0.23"
+time = { version = "0.3", features = ["formatting"] }
+reqwest = { version = "0.13", default-features = false, features = [
+  "cookies",
+  "rustls-no-provider",
+  "system-proxy",
+] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "zeroize"] }
+zeroize = "1"
+getrandom = "0.4"
+hkdf = "0.13"
+sha2 = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+  "Foundation",
+  "Security_Credentials",
+  "Security_Cryptography",
+  "Storage_Streams",
+  "Win32_Foundation",
+  "Win32_Security_Credentials",
+  "Win32_Storage_EnhancedStorage",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_SystemServices",
+  "Win32_System_Variant",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_HiDpi",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = "0.3"
+objc2-local-authentication = "0.3"
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "block2",
+  "objc2-app-kit",
+  "WKWebView",
+  "WKWebViewConfiguration",
+  "WKWebsiteDataRecord",
+  "WKWebsiteDataStore",
+] }
