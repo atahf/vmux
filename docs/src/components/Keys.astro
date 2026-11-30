@@ -1,0 +1,59 @@
+---
+import Icon, { type IconName } from "./Icon.astro";
+
+type Props = { mac: string; windows?: never } | { windows: string; mac?: never };
+
+type Key = { icon: IconName; name: string } | { text: string };
+
+const ON_A_MAC: Record<string, Key> = {
+  Cmd: { icon: "command", name: "Command" },
+  Ctrl: { icon: "control", name: "Control" },
+  Shift: { icon: "shift", name: "Shift" },
+  Left: { icon: "arrow--left", name: "Left arrow" },
+  Right: { icon: "arrow--right", name: "Right arrow" },
+};
+
+const ON_WINDOWS: Record<string, Key> = {
+  Left: { icon: "arrow--left", name: "Left arrow" },
+  Right: { icon: "arrow--right", name: "Right arrow" },
+};
+
+const { mac, windows } = Astro.props;
+const shortcut = mac ?? windows ?? "";
+const named = mac === undefined ? ON_WINDOWS : ON_A_MAC;
+const keys = shortcut.split("+").map((key): Key => named[key] ?? { text: key });
+const spoken = keys.map((key) => ("text" in key ? key.text : key.name)).join(" ");
+---
+
+<span class="keys" role="img" aria-label={spoken}>
+  {
+    keys.map((key) => (
+      <kbd aria-hidden="true">{"text" in key ? key.text : <Icon name={key.icon} size="13px" />}</kbd>
+    ))
+  }
+</span>
+
+<style>
+  .keys {
+    display: inline-flex;
+    gap: 3px;
+    vertical-align: 0.05em;
+  }
+
+  .keys kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+  }
+</style>

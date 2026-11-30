@@ -1,0 +1,53 @@
+---
+layout: ../../layouts/Doc.astro
+slug: platforms
+title: Platforms
+description: Add, rename, reorder, hide and remove platforms, and keep more than one account of a site.
+---
+
+import Keys from "../../components/Keys.astro";
+import Mockup from "../../components/Mockup.astro";
+import settings from "../../assets/mockups/settings.webp";
+
+## Adding a platform
+
+You add the platforms yourself, with the **+** under the platforms in the sidebar or in
+**Settings → Platforms**. Give the address of the site (`example.com` is enough) and an ID. vmux reads
+the site's name and icon from its home page.
+
+The ID names the platform's saved sign-in, so it can't be changed once the platform is added. It
+uses lowercase letters, digits and dashes.
+
+## Two accounts of one site
+
+Adding the same address again under another ID, such as `example-work`, gives you a second account
+of that site, signed in at the same time as the first. Each platform has its own cookies and site
+storage, as if it were its own browser.
+
+## Where a platform can go
+
+A platform can go to any page, on its own site or another, and a sign-in on another site, such as a
+"Sign in with" window, stays in that platform's session.
+
+- When a page leaves its platform's site, or isn't secure, the title bar shows its address.
+- Sign-in windows always show their site before the page's own title, so a page can't pretend to be
+  another site.
+- Platform pages can't download files, and can't use the camera, microphone or location.
+
+## Managing platforms
+
+<Mockup src={settings} alt="Settings, on the Platforms tab" caption="Settings → Platforms" />
+
+**Settings → Platforms** lets you:
+
+- **Reorder** platforms with their move up and move down buttons, or drag their tiles in the
+  sidebar. The order is the order of the sidebar, the Launchpad and <Keys mac="Cmd+1" /> to <Keys mac="Cmd+9" />.
+- **Rename** a platform. Its ID stays the same.
+- **Hide** a platform. A hidden platform leaves the sidebar, the Launchpad and the shortcuts, but
+  keeps its sign-in and its place in the order, so you can show it again later.
+- **Reset** a platform's data. That signs it out in vmux and forgets the page it was on, but keeps
+  the platform.
+- **Remove** a platform. That signs it out and forgets it. Add its address again to bring it back.
+
+Each platform also has its own data actions, such as exporting its sign-in and signing out when vmux
+quits. [Your data](/docs/your-data/) explains them.

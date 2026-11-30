@@ -1,0 +1,261 @@
+---
+import { DOCS, docPath } from "../site";
+import Base from "./Base.astro";
+
+type Props = {
+  frontmatter: {
+    title: string;
+    description: string;
+    slug: string;
+  };
+};
+
+const { title, description, slug } = Astro.props.frontmatter;
+const at = DOCS.findIndex((doc) => doc.slug === slug);
+const previous = at > 0 ? DOCS[at - 1] : undefined;
+const next = at >= 0 && at < DOCS.length - 1 ? DOCS[at + 1] : undefined;
+---
+
+<Base title={title} description={description}>
+  <div class="wrap layout">
+    <nav class="toc" aria-label="Docs">
+      <p class="toc-title">Docs</p>
+      <ul>
+        {
+          DOCS.map((doc) => (
+            <li>
+              <a href={docPath(doc.slug)} aria-current={doc.slug === slug ? "page" : undefined}>
+                {doc.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <script is:inline>
+        (() => {
+          const list = document.currentScript.previousElementSibling;
+          const current = list.querySelector('[aria-current="page"]');
+          if (!current || list.scrollWidth <= list.clientWidth) return;
+          const offset = current.getBoundingClientRect().left - list.getBoundingClientRect().left;
+          list.scrollLeft += offset - (list.clientWidth - current.offsetWidth) / 2;
+        })();
+      </script>
+    </nav>
+    <article class="prose">
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+      <slot />
+      <footer class="pager">
+        {
+          previous ? (
+            <a href={docPath(previous.slug)}>
+              <span>Previous</span>
+              {previous.title}
+            </a>
+          ) : (
+            <span />
+          )
+        }
+        {
+          next && (
+            <a class="next" href={docPath(next.slug)}>
+              <span>Next</span>
+              {next.title}
+            </a>
+          )
+        }
+      </footer>
+    </article>
+  </div>
+</Base>
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 56px;
+    padding-top: 48px;
+  }
+
+  .toc {
+    position: sticky;
+    top: 92px;
+    align-self: start;
+  }
+
+  .toc-title {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .toc ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    text-decoration: none;
+  }
+
+  .toc a:hover {
+    background: var(--tile);
+    color: var(--text);
+  }
+
+  .toc a[aria-current="page"] {
+    background: var(--tile);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .prose {
+    max-width: 720px;
+  }
+
+  .prose :global(h1) {
+    margin: 0 0 8px;
+    font-size: clamp(32px, 5vw, 42px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    margin: 0 0 32px;
+    color: var(--muted);
+    font-size: 19px;
+  }
+
+  .prose :global(h2) {
+    margin: 48px 0 12px;
+    font-size: 24px;
+    letter-spacing: -0.01em;
+  }
+
+  .prose :global(h3) {
+    margin: 32px 0 8px;
+    font-size: 18px;
+  }
+
+  .prose :global(p),
+  .prose :global(li) {
+    color: color-mix(in srgb, var(--text) 88%, var(--muted));
+  }
+
+  .prose :global(li + li) {
+    margin-top: 6px;
+  }
+
+  .prose :global(strong) {
+    color: var(--text);
+  }
+
+  .prose :global(table) {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+
+  .prose :global(th),
+  .prose :global(td) {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .prose :global(th) {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .prose :global(pre) {
+    overflow-x: auto;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 14px;
+  }
+
+  .prose :global(figure) {
+    margin: 32px 0;
+  }
+
+  .prose :global(figcaption) {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 64px;
+  }
+
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .pager a:hover {
+    background: var(--tile);
+  }
+
+  .pager span {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .pager .next {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  @media (max-width: 860px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding-top: 24px;
+    }
+
+    .toc {
+      position: static;
+    }
+
+    .toc ul {
+      flex-direction: row;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .toc a {
+      white-space: nowrap;
+      border: 1px solid var(--line);
+    }
+  }
+</style>

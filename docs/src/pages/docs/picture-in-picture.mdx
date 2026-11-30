@@ -1,0 +1,26 @@
+---
+layout: ../../layouts/Doc.astro
+slug: picture-in-picture
+title: Picture in picture
+description: Keep a video playing in a small window on top of everything else.
+---
+
+import Keys from "../../components/Keys.astro";
+import Mockup from "../../components/Mockup.astro";
+import pictureInPicture from "../../assets/mockups/picture-in-picture.webp";
+
+<Mockup
+  src={pictureInPicture}
+  alt="vmux showing one platform while another platform’s video plays in a small window on top"
+  caption="Ember’s video keeps playing on top while Tern is open."
+/>
+
+The picture-in-picture button in the sidebar moves the video of the platform you're on into a small
+window that stays on top. Its shortcut is <Keys mac="Cmd+Shift+P" /> on macOS and <Keys windows="Ctrl+Shift+P" /> on
+Windows.
+
+- The video keeps playing while you switch to another platform or another app.
+- Closing that window pauses the video.
+- Its back-to-tab button takes you back to the platform.
+
+The button is dimmed while the page shows no video.

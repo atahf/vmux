@@ -1,0 +1,47 @@
+---
+const ICONS = import.meta.glob<string>("../assets/icons/piccolo/*.svg", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+export type IconName =
+  | "apple"
+  | "arrow--left"
+  | "arrow--right"
+  | "command"
+  | "control"
+  | "download"
+  | "shift"
+  | "windows";
+
+type Props = {
+  name: IconName;
+  size?: string;
+  label?: string;
+};
+
+const { name, size = "1em", label } = Astro.props;
+const url = ICONS[`../assets/icons/piccolo/${name}.svg`];
+if (!url) throw new Error(`There is no ${name} icon in assets/icons/piccolo`);
+---
+
+<span
+  class="icon"
+  style={`--icon: url("${url}"); --size: ${size}`}
+  role={label ? "img" : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : "true"}></span>
+
+<style>
+  .icon {
+    display: inline-block;
+    flex: none;
+    width: var(--size);
+    height: var(--size);
+    background: currentColor;
+    vertical-align: -0.125em;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+  }
+</style>

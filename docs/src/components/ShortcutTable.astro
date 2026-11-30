@@ -1,0 +1,74 @@
+---
+import Keys from "./Keys.astro";
+
+type Shortcut = { action: string; mac: string[]; windows: string[] };
+
+const SHORTCUTS: Shortcut[] = [
+  { action: "Add platform", mac: ["Cmd+T"], windows: ["Ctrl+T"] },
+  { action: "Launchpad", mac: ["Cmd+L"], windows: ["Ctrl+L"] },
+  { action: "Next platform", mac: ["Ctrl+Tab"], windows: ["Ctrl+Tab"] },
+  { action: "Previous platform", mac: ["Ctrl+Shift+Tab"], windows: ["Ctrl+Shift+Tab"] },
+  { action: "Platform 1 to 9", mac: ["Cmd+1", "Cmd+9"], windows: ["Ctrl+1", "Ctrl+9"] },
+  { action: "Back", mac: ["Cmd+["], windows: ["Alt+Left"] },
+  { action: "Forward", mac: ["Cmd+]"], windows: ["Alt+Right"] },
+  { action: "Platform home", mac: ["Cmd+Shift+H"], windows: ["Ctrl+Shift+H"] },
+  { action: "Reload", mac: ["Cmd+R"], windows: ["Ctrl+R"] },
+  { action: "Picture in picture", mac: ["Cmd+Shift+P"], windows: ["Ctrl+Shift+P"] },
+  { action: "Full screen", mac: ["Ctrl+Cmd+F"], windows: ["F11"] },
+  { action: "Settings", mac: ["Cmd+,"], windows: ["Ctrl+,"] },
+  { action: "Quit", mac: ["Cmd+Q"], windows: ["Ctrl+Q"] },
+];
+---
+
+<table class="shortcuts">
+  <thead>
+    <tr>
+      <th>Action</th>
+      <th>macOS</th>
+      <th>Windows</th>
+    </tr>
+  </thead>
+  <tbody>
+    {
+      SHORTCUTS.map(({ action, mac, windows }) => (
+        <tr>
+          <td>{action}</td>
+          <td>
+            <span class="range">
+              {mac.map((keys, index) => (
+                <>
+                  {index > 0 && <span class="to">to</span>}
+                  <Keys mac={keys} />
+                </>
+              ))}
+            </span>
+          </td>
+          <td>
+            <span class="range">
+              {windows.map((keys, index) => (
+                <>
+                  {index > 0 && <span class="to">to</span>}
+                  <Keys windows={keys} />
+                </>
+              ))}
+            </span>
+          </td>
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+
+<style>
+  .range {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .to {
+    color: var(--muted);
+    font-size: 14px;
+  }
+</style>

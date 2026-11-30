@@ -1,0 +1,58 @@
+---
+layout: ../../layouts/Doc.astro
+slug: security
+title: Security
+description: What vmux protects, from whom, and how to report a problem.
+---
+
+## Reporting a vulnerability
+
+Please don't open a public issue for a security problem. Report it privately through
+[GitHub's private vulnerability reporting](https://github.com/atahf/vmux/security/advisories/new)
+instead. The full policy is in
+[SECURITY.md](https://github.com/atahf/vmux/blob/main/SECURITY.md).
+
+Problems in what vmux is built on are better reported to their own projects:
+
+- Tauri: [Tauri's security policy](https://github.com/tauri-apps/tauri/security/policy)
+- WebView2: [Microsoft Security Response Center](https://msrc.microsoft.com/report)
+- WebKit: [WebKit's security policy](https://webkit.org/security-policy/)
+
+## Who vmux guards against
+
+- **Copied files.** Someone gets a copy of your files but can't run anything as you: a stolen or
+  thrown-away disk, a backup, a synced or copied folder.
+- **Malware while vmux is closed.** A program running as you, at a time when vmux isn't running.
+- **Not covered: malware while vmux is open, or with admin rights.** vmux has your data open and
+  can't hide it from a program that runs as you, or as an administrator, while it does.
+
+Full-disk encryption, FileVault on macOS or BitLocker and Device Encryption on Windows, is still the
+best guard against copied files, and vmux doesn't replace it.
+
+## Platform pages
+
+A platform's page is a website, and vmux treats it as one. It can only tell vmux what it's doing,
+such as playing a video or going full screen. It can't reach vmux's other commands, open vmux's own
+pages, download files, or use the camera, microphone or location.
+
+## Protection on each system
+
+| What                                        | Copied files                                                        | Malware while vmux is closed                                            |
+| ------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| vmux's own files                            | Safe on both: the key is in the Keychain or Credential Manager      | macOS: the Keychain asks you first. Windows: only with **Lock vmux** on |
+| A `.vmux` export                            | Safe, if the passphrase is hard to guess                            | Safe, if the passphrase is hard to guess                                |
+| Cookies and site storage                    | macOS: encrypted disk image. Windows: WebView2's cookie key and EFS | macOS: the Keychain asks you first. Windows: not protected              |
+| Sign-ins, with **Sign out when vmux quits** | Nothing is left to read                                             | Nothing is left to read                                                 |
+
+## Lock vmux
+
+- **Windows**: vmux's key is wrapped by a key derived from Windows Hello, which only your face,
+  finger or PIN unlocks. If Windows Hello is reset, vmux can't open your saved data and offers to start
+  fresh.
+- **macOS**: vmux checks that it's you before it reads its keys, which stops someone at your unlocked
+  Mac from opening it. Against malware, it adds nothing to what the Keychain already does.
+
+## Updates
+
+vmux installs only updates signed with its own key. The Windows installer isn't code-signed yet, so
+Windows warns before the first install.

@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-slim
     outputs:
       code: ${{ steps.changed-files.outputs.code_any_changed }}
+      site: ${{ steps.changed-files.outputs.site_any_changed }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -32,10 +33,21 @@ jobs:
               - "!.github/**"
               - ".github/workflows/pr.yml"
               - "!README.md"
+              - "!docs/**"
+            site:
+              - "docs/**"
+              - "CHANGELOG.md"
+              - "bunfig.toml"
+              - "oxfmt.config.ts"
+              - "oxlint.config.ts"
+              - "package.json"
+              - ".github/workflows/pr.yml"
+              - ".github/workflows/docs.yml"
 
       - name: Print gates
         run: |
           echo "code=${{ steps.changed-files.outputs.code_any_changed }}"
+          echo "site=${{ steps.changed-files.outputs.site_any_changed }}"
 
   code-checks:
     runs-on: ubuntu-slim
@@ -61,6 +73,31 @@ jobs:
           components: rustfmt
           cache: false
       - run: cargo fmt --all --check
+
+  site-checks:
+    runs-on: ubuntu-slim
+    needs:
+      - changed-files
+    if: ${{ needs.changed-files.outputs.site == 'true' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: "package.json"
+
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: docs
+      - run: bun run site:format:check
+      - run: bun run check
+        working-directory: docs
+      - run: bun run site:lint:check
+      - run: bun run build
+        working-directory: docs
 
   pr-build:
     name: Build ${{ matrix.platform }} ${{ matrix.arch }}
@@ -228,6 +265,7 @@ jobs:
     needs:
       - changed-files
       - code-checks
+      - site-checks
       - pr-build
     if: ${{ !cancelled() }}
     steps:
