@@ -246,9 +246,9 @@ impl Hub {
         menu::listen_for_clicks(app);
         hub.list_shown_platforms_in_the_menu();
         shortcut_keys::listen_for(&every_accelerator());
-        hub.load_every_icon();
         hub.sign_out_platforms_left_signed_in_by_an_earlier_run();
         hub.show_where_the_user_left_off();
+        hub.load_every_icon();
         hub.updates.start();
         hub.push_state();
         hub
@@ -533,6 +533,17 @@ impl Hub {
         }
         if self.active_id.as_deref() == Some(platform_id) {
             self.open_platform(platform_id, None, true);
+        }
+        if signed_out
+            && let Some(platform) = self.platforms.find(platform_id).cloned()
+            && should_load_icon_now(
+                &self.favicons,
+                &self.platforms_waiting_for_their_sign_out,
+                &platform.id,
+                now(),
+            )
+        {
+            self.load_icon_of(platform);
         }
     }
 
@@ -850,29 +861,39 @@ impl Hub {
             .platforms
             .all()
             .iter()
-            .filter(|platform| self.favicons.needs_refresh(&platform.id, now))
+            .filter(|platform| {
+                should_load_icon_now(
+                    &self.favicons,
+                    &self.platforms_waiting_for_their_sign_out,
+                    &platform.id,
+                    now,
+                )
+            })
             .cloned()
             .collect();
         for platform in needing_a_fresh_icon {
-            if !self.favicons.start(&platform.id) {
-                continue;
-            }
-            let app = self.app.clone();
-            let open_page = self.open_page_of(&platform.id);
-            tauri::async_runtime::spawn(async move {
-                let fetcher =
-                    platform_pages::fetcher_signed_in_to(&app, &platform, open_page).await;
-                let found = match fetcher {
-                    Some(fetcher) => {
-                        let page = fetcher.text(&platform.home).await.ok();
-                        let candidates = candidates_on(&platform.home, page.as_ref());
-                        first_image_among(&fetcher, candidates).await
-                    }
-                    None => None,
-                };
-                on_the_hub(&app, move |hub| hub.icon_fetched(&platform.id, found));
-            });
+            self.load_icon_of(platform);
         }
+    }
+
+    fn load_icon_of(&mut self, platform: Platform) {
+        if !self.favicons.start(&platform.id) {
+            return;
+        }
+        let app = self.app.clone();
+        let open_page = self.open_page_of(&platform.id);
+        tauri::async_runtime::spawn(async move {
+            let fetcher = platform_pages::fetcher_signed_in_to(&app, &platform, open_page).await;
+            let found = match fetcher {
+                Some(fetcher) => {
+                    let page = fetcher.text(&platform.home).await.ok();
+                    let candidates = candidates_on(&platform.home, page.as_ref());
+                    first_image_among(&fetcher, candidates).await
+                }
+                None => None,
+            };
+            on_the_hub(&app, move |hub| hub.icon_fetched(&platform.id, found));
+        });
     }
 
     fn fetch_icon(&mut self, platform_id: &str, candidates: Vec<String>, fetcher: Option<Fetcher>) {
@@ -1536,6 +1557,15 @@ impl Hub {
     }
 }
 
+fn should_load_icon_now(
+    favicons: &Favicons,
+    waiting_for_sign_out: &HashSet<String>,
+    platform_id: &str,
+    now: u64,
+) -> bool {
+    !waiting_for_sign_out.contains(platform_id) && favicons.needs_refresh(platform_id, now)
+}
+
 fn resumes_where_left_off_in(store: &StateStore) -> bool {
     store.flag(state::RESUME_WHERE_LEFT_OFF).unwrap_or(true)
 }
@@ -1558,4 +1588,24 @@ fn listen_to_the_window(app: &AppHandle, window: &tauri::Window) {
         }
         _ => {}
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waits_for_a_platform_to_sign_out_before_refreshing_its_icon() {
+        let mut favicons = Favicons::default();
+        let mut waiting = HashSet::from(["netflix".to_string()]);
+        assert!(!should_load_icon_now(&favicons, &waiting, "netflix", 100));
+        assert!(should_load_icon_now(&favicons, &waiting, "youtube", 100));
+
+        waiting.remove("netflix");
+        assert!(should_load_icon_now(&favicons, &waiting, "netflix", 100));
+
+        assert!(favicons.start("netflix"));
+        assert!(favicons.finished("netflix", Some("data:image/png;base64,AA==".into()), 100));
+        assert!(!should_load_icon_now(&favicons, &waiting, "netflix", 101));
+    }
 }
