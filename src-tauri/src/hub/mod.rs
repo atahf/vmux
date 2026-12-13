@@ -1597,15 +1597,15 @@ mod tests {
     #[test]
     fn waits_for_a_platform_to_sign_out_before_refreshing_its_icon() {
         let mut favicons = Favicons::default();
-        let mut waiting = HashSet::from(["netflix".to_string()]);
-        assert!(!should_load_icon_now(&favicons, &waiting, "netflix", 100));
-        assert!(should_load_icon_now(&favicons, &waiting, "youtube", 100));
+        let mut waiting = HashSet::from(["alpha".to_string()]);
+        assert!(!should_load_icon_now(&favicons, &waiting, "alpha", 100));
+        assert!(should_load_icon_now(&favicons, &waiting, "beta", 100));
 
-        waiting.remove("netflix");
-        assert!(should_load_icon_now(&favicons, &waiting, "netflix", 100));
+        waiting.remove("alpha");
+        assert!(should_load_icon_now(&favicons, &waiting, "alpha", 100));
 
-        assert!(favicons.start("netflix"));
-        assert!(favicons.finished("netflix", Some("data:image/png;base64,AA==".into()), 100));
-        assert!(!should_load_icon_now(&favicons, &waiting, "netflix", 101));
+        assert!(favicons.start("alpha"));
+        assert!(favicons.finished("alpha", Some("data:image/png;base64,AA==".into()), 100));
+        assert!(!should_load_icon_now(&favicons, &waiting, "alpha", 101));
     }
 }

@@ -515,11 +515,11 @@ mod tests {
 
     #[test]
     fn gives_each_hidden_data_page_its_own_label() {
-        let first = data_page_label("netflix");
-        let second = data_page_label("netflix");
+        let first = data_page_label("alpha");
+        let second = data_page_label("alpha");
         assert_ne!(first, second);
-        assert!(first.starts_with("data-netflix-"));
-        assert!(second.starts_with("data-netflix-"));
+        assert!(first.starts_with("data-alpha-"));
+        assert!(second.starts_with("data-alpha-"));
         assert_eq!(id_of(&first), None);
     }
 
