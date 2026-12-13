@@ -82,24 +82,60 @@ pub fn no_downloads<T>(_: T, _: DownloadEvent<'_>) -> bool {
     false
 }
 
+struct PlatformPageData {
+    data_directory: std::path::PathBuf,
+    additional_browser_args: &'static str,
+    profile_identifier: [u8; 16],
+    user_agent: Option<String>,
+}
+
+impl PlatformPageData {
+    fn of(profile: &Profile, id: &str) -> Self {
+        Self {
+            data_directory: profile.webview_data_folder(),
+            additional_browser_args: ENGINE_ARGUMENTS_WITH_SMARTSCREEN_ON,
+            profile_identifier: profile.profile_identifier(id),
+            user_agent: user_agent::for_platform_pages(),
+        }
+    }
+
+    fn apply_to_webview(self, builder: WebviewBuilder<tauri::Wry>) -> WebviewBuilder<tauri::Wry> {
+        let builder = builder
+            .data_directory(self.data_directory)
+            .additional_browser_args(self.additional_browser_args)
+            .profile_identifier(self.profile_identifier);
+        match self.user_agent {
+            Some(agent) => builder.user_agent(&agent),
+            None => builder,
+        }
+    }
+
+    fn apply_to_popup<'a>(
+        self,
+        builder: WebviewWindowBuilder<'a, tauri::Wry, AppHandle>,
+    ) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
+        let builder = builder
+            .data_directory(self.data_directory)
+            .additional_browser_args(self.additional_browser_args)
+            .profile_identifier(self.profile_identifier);
+        match self.user_agent {
+            Some(agent) => builder.user_agent(&agent),
+            None => builder,
+        }
+    }
+}
+
 fn in_the_platforms_own_data(
     builder: WebviewBuilder<tauri::Wry>,
     profile: &Profile,
     id: &str,
 ) -> WebviewBuilder<tauri::Wry> {
-    let builder = builder
-        .data_directory(profile.webview_data_folder())
-        .additional_browser_args(ENGINE_ARGUMENTS_WITH_SMARTSCREEN_ON)
-        .profile_identifier(profile.profile_identifier(id));
-    match user_agent::for_platform_pages() {
-        Some(agent) => builder.user_agent(&agent),
-        None => builder,
-    }
+    PlatformPageData::of(profile, id).apply_to_webview(builder)
 }
 
 fn login_popup(
     app: &AppHandle,
-    profile_identifier: [u8; 16],
+    id: &str,
     url: &Url,
     features: NewWindowFeatures,
 ) -> NewWindowResponse<tauri::Wry> {
@@ -110,27 +146,25 @@ fn login_popup(
         "{POPUP_LABEL_PREFIX}{}",
         POPUPS_OPENED.fetch_add(1, Ordering::Relaxed)
     );
-    let builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(url.clone()))
-        .title(popup_title(Some(url), ""))
-        .inner_size(LOGIN_POPUP_WIDTH, LOGIN_POPUP_HEIGHT)
-        .background_color(BACKGROUND)
-        .window_features(features)
-        .profile_identifier(profile_identifier)
-        .on_navigation(may_be_shown_in_a_platform_page)
-        .on_permission_request(|_, kind| only_what_playback_needs(kind))
-        .on_download(no_downloads)
-        .on_page_load(|popup, load| {
-            if let PageLoadEvent::Started = load.event() {
-                let _ = popup.set_title(&popup_title(Some(load.url()), ""));
-            }
-        })
-        .on_document_title_changed(|popup, title| {
-            let _ = popup.set_title(&popup_title(popup.url().ok().as_ref(), &title));
-        });
-    let builder = match user_agent::for_platform_pages() {
-        Some(agent) => builder.user_agent(&agent),
-        None => builder,
-    };
+    let profile = app.state::<Profile>();
+    let builder = PlatformPageData::of(&profile, id).apply_to_popup(
+        WebviewWindowBuilder::new(app, label, WebviewUrl::External(url.clone()))
+            .title(popup_title(Some(url), ""))
+            .inner_size(LOGIN_POPUP_WIDTH, LOGIN_POPUP_HEIGHT)
+            .background_color(BACKGROUND)
+            .window_features(features)
+            .on_navigation(may_be_shown_in_a_platform_page)
+            .on_permission_request(|_, kind| only_what_playback_needs(kind))
+            .on_download(no_downloads)
+            .on_page_load(|popup, load| {
+                if let PageLoadEvent::Started = load.event() {
+                    let _ = popup.set_title(&popup_title(Some(load.url()), ""));
+                }
+            })
+            .on_document_title_changed(|popup, title| {
+                let _ = popup.set_title(&popup_title(popup.url().ok().as_ref(), &title));
+            }),
+    );
     match builder.build() {
         Ok(window) => {
             let popup: &Webview = window.as_ref();
@@ -174,7 +208,7 @@ pub fn open(
     };
     let loads = news_of();
     let popups_from = app.clone();
-    let popups_of = profile.profile_identifier(id);
+    let popups_of = id.to_string();
     let builder = WebviewBuilder::new(label_of(id), WebviewUrl::External(web_address(url)?))
         .background_color(BACKGROUND)
         .initialization_script(SCRIPT_TELLING_THE_HUB_WHAT_THE_PAGE_DOES)
@@ -186,7 +220,7 @@ pub fn open(
                 PageLoadEvent::Finished => News::Loaded(url),
             })
         })
-        .on_new_window(move |url, features| login_popup(&popups_from, popups_of, &url, features))
+        .on_new_window(move |url, features| login_popup(&popups_from, &popups_of, &url, features))
         .on_permission_request(|_, kind| only_what_playback_needs(kind))
         .on_download(no_downloads)
         .disable_drag_drop_handler();
@@ -531,5 +565,18 @@ mod tests {
         let site = Url::parse("https://www.netflix.com/").expect("a url");
         assert!(may_be_shown_in_a_platform_page(&site));
         assert!(web_address(site.as_str()).is_ok());
+    }
+
+    #[test]
+    fn keeps_platform_pages_and_popups_in_the_profiles_webview_folder() {
+        let profile = Profile::in_folder_for_testing(std::path::PathBuf::from("vmux-test-profile"));
+        let data = PlatformPageData::of(&profile, "alpha");
+        assert_eq!(data.data_directory, profile.webview_data_folder());
+        assert_eq!(
+            data.additional_browser_args,
+            ENGINE_ARGUMENTS_WITH_SMARTSCREEN_ON
+        );
+        assert_eq!(data.profile_identifier, profile.profile_identifier("alpha"));
+        assert_eq!(data.user_agent, user_agent::for_platform_pages());
     }
 }
