@@ -137,6 +137,8 @@ pub struct FetchedPage {
 
 pub fn give_tls_a_crypto_provider() {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
+        // tauri-plugin-updater uses rustls's ring provider; avoid pulling in a second TLS backend.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
 }
