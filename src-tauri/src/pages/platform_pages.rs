@@ -545,16 +545,13 @@ mod tests {
     #[test]
     fn keeps_platform_pages_and_popups_in_the_profiles_webview_folder() {
         let profile = Profile::in_folder_for_testing(std::path::PathBuf::from("vmux-test-profile"));
-        let data = PlatformPageData::of(&profile, "netflix");
+        let data = PlatformPageData::of(&profile, "alpha");
         assert_eq!(data.data_directory, profile.webview_data_folder());
         assert_eq!(
             data.additional_browser_args,
             ENGINE_ARGUMENTS_WITH_SMARTSCREEN_ON
         );
-        assert_eq!(
-            data.profile_identifier,
-            profile.profile_identifier("netflix")
-        );
+        assert_eq!(data.profile_identifier, profile.profile_identifier("alpha"));
         assert_eq!(data.user_agent, user_agent::for_platform_pages());
     }
 }
