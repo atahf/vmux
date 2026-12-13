@@ -53,7 +53,7 @@ const FAVICON_FILE: &str = "favicon-cache.sealed";
 const SAVE_AFTER: Duration = Duration::from_millis(500);
 const QUITTING_WAITS_FOR_THE_CLEAN_UP_AT_MOST: Duration = Duration::from_secs(4);
 const NO_LONGER_PLAYING: bool = false;
-const OS: Os = if cfg!(target_os = "macos") {
+pub const OS: Os = if cfg!(target_os = "macos") {
     Os::Mac
 } else {
     Os::Windows

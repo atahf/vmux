@@ -1,6 +1,6 @@
 import { Keys } from "@/components/Keys";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
-import type { HubState } from "@/lib/bindings.gen";
+import { type HubState, LAST_POSITION_WITH_A_SHORTCUT } from "@/lib/bindings.gen";
 import { type Accelerator, platformShortcut, shortcutsFor } from "@/lib/shortcuts";
 
 type Props = {
@@ -16,7 +16,7 @@ export function ShortcutsTab({ state }: Props) {
   const { os } = state.window;
   const shortcuts = shortcutsFor(os);
   const firstPlatform = platformShortcut(1);
-  const ninthPlatform = platformShortcut(9);
+  const lastPlatform = platformShortcut(LAST_POSITION_WITH_A_SHORTCUT);
 
   const getAround: Shortcut[] = [
     { label: "Add platform", accelerator: shortcuts.addPlatform },
@@ -47,7 +47,7 @@ export function ShortcutsTab({ state }: Props) {
     <>
       <SettingsGroup title="Getting around">
         {rowsOf(getAround)}
-        {firstPlatform && ninthPlatform && (
+        {firstPlatform && lastPlatform && (
           <SettingsRow
             title="Open a platform"
             description="By its place in the sidebar. Change the order in Platforms."
@@ -55,7 +55,7 @@ export function ShortcutsTab({ state }: Props) {
               <>
                 <Keys accelerator={firstPlatform} os={os} />
                 <span aria-hidden="true">–</span>
-                <Keys accelerator={ninthPlatform} os={os} />
+                <Keys accelerator={lastPlatform} os={os} />
               </>
             }
           />

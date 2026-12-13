@@ -1,4 +1,0 @@
-export const SIDEBAR_WIDTH = 64;
-export const SIDEBAR_TILE_SIZE = 44;
-export const SIDEBAR_TILE_CORNER_RADIUS = 14;
-export const EDGE_GAP = (SIDEBAR_WIDTH - SIDEBAR_TILE_SIZE) / 2;

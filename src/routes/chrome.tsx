@@ -5,7 +5,7 @@ import { NoPlatformOpen } from "@/components/chrome/NoPlatformOpen";
 import { Titlebar } from "@/components/chrome/Titlebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useHubState } from "@/hooks/useHubState";
-import { EDGE_GAP, SIDEBAR_TILE_CORNER_RADIUS, SIDEBAR_WIDTH } from "@/lib/chrome-size";
+import { EDGE_GAP, SIDEBAR_TILE_CORNER_RADIUS, SIDEBAR_WIDTH } from "@/lib/bindings.gen";
 
 export const Route = createFileRoute("/chrome")({ component: Chrome });
 

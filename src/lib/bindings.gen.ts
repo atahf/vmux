@@ -74,6 +74,19 @@ export const tauriEvents = {
 	dragLeave: makeEvent<null>("tauri://drag-leave"),
 };
 
+/* Constants */
+export const EDGE_GAP = 10.0 as const;
+
+export const LAST_POSITION_WITH_A_SHORTCUT = 9 as const;
+
+export const SHORTCUTS = {"mac":{"addPlatform":"CmdOrCtrl+T","back":"Cmd+[","devTools":"Cmd+Alt+I","forward":"Cmd+]","fullscreen":"Ctrl+Cmd+F","home":"CmdOrCtrl+Shift+H","launchpad":"CmdOrCtrl+L","pictureInPicture":"CmdOrCtrl+Shift+P","platformAbove":"Ctrl+Shift+Tab","platformBelow":"Ctrl+Tab","quit":"CmdOrCtrl+Q","reload":"CmdOrCtrl+R","settings":"CmdOrCtrl+,"},"windows":{"addPlatform":"CmdOrCtrl+T","back":"Alt+Left","devTools":"F12","forward":"Alt+Right","fullscreen":"F11","home":"CmdOrCtrl+Shift+H","launchpad":"CmdOrCtrl+L","pictureInPicture":"CmdOrCtrl+Shift+P","platformAbove":"Ctrl+Shift+Tab","platformBelow":"Ctrl+Tab","quit":"CmdOrCtrl+Q","reload":"CmdOrCtrl+R","settings":"CmdOrCtrl+,"}} as const;
+
+export const SIDEBAR_TILE_CORNER_RADIUS = 14.0 as const;
+
+export const SIDEBAR_TILE_SIZE = 44.0 as const;
+
+export const SIDEBAR_WIDTH = 64.0 as const;
+
 /* Types */
 export type AddPlatformOutcome = { status: "added"; platformId: string } | { status: "failed"; reason: string };
 

@@ -1,6 +1,10 @@
 pub mod shortcut_keys;
 
-const LAST_POSITION_WITH_A_SHORTCUT: usize = 9;
+use serde::Serialize;
+
+use crate::hub::{OS, Os};
+
+pub const LAST_POSITION_WITH_A_SHORTCUT: usize = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
@@ -37,25 +41,28 @@ impl Action {
     ];
 
     pub fn accelerator(self) -> &'static str {
-        let is_mac = cfg!(target_os = "macos");
-        match self {
-            Self::AddPlatform => "CmdOrCtrl+T",
-            Self::Launchpad => "CmdOrCtrl+L",
-            Self::PlatformBelow => "Ctrl+Tab",
-            Self::PlatformAbove => "Ctrl+Shift+Tab",
-            Self::Settings => "CmdOrCtrl+,",
-            Self::Reload => "CmdOrCtrl+R",
-            Self::Home => "CmdOrCtrl+Shift+H",
-            Self::PictureInPicture => "CmdOrCtrl+Shift+P",
-            Self::Quit => "CmdOrCtrl+Q",
-            Self::Back if is_mac => "Cmd+[",
-            Self::Back => "Alt+Left",
-            Self::Forward if is_mac => "Cmd+]",
-            Self::Forward => "Alt+Right",
-            Self::Fullscreen if is_mac => "Ctrl+Cmd+F",
-            Self::Fullscreen => "F11",
-            Self::DevTools if is_mac => "Cmd+Alt+I",
-            Self::DevTools => "F12",
+        self.accelerator_for(OS)
+    }
+
+    pub fn accelerator_for(self, os: Os) -> &'static str {
+        match (self, os) {
+            (Self::AddPlatform, _) => "CmdOrCtrl+T",
+            (Self::Launchpad, _) => "CmdOrCtrl+L",
+            (Self::PlatformBelow, _) => "Ctrl+Tab",
+            (Self::PlatformAbove, _) => "Ctrl+Shift+Tab",
+            (Self::Settings, _) => "CmdOrCtrl+,",
+            (Self::Reload, _) => "CmdOrCtrl+R",
+            (Self::Home, _) => "CmdOrCtrl+Shift+H",
+            (Self::PictureInPicture, _) => "CmdOrCtrl+Shift+P",
+            (Self::Quit, _) => "CmdOrCtrl+Q",
+            (Self::Back, Os::Mac) => "Cmd+[",
+            (Self::Back, Os::Windows) => "Alt+Left",
+            (Self::Forward, Os::Mac) => "Cmd+]",
+            (Self::Forward, Os::Windows) => "Alt+Right",
+            (Self::Fullscreen, Os::Mac) => "Ctrl+Cmd+F",
+            (Self::Fullscreen, Os::Windows) => "F11",
+            (Self::DevTools, Os::Mac) => "Cmd+Alt+I",
+            (Self::DevTools, Os::Windows) => "F12",
         }
     }
 
@@ -85,6 +92,77 @@ impl Action {
         Self::ALL
             .into_iter()
             .find(|action| action.accelerator() == accelerator)
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActionShortcuts {
+    pub add_platform: &'static str,
+    pub launchpad: &'static str,
+    pub platform_below: &'static str,
+    pub platform_above: &'static str,
+    pub settings: &'static str,
+    pub back: &'static str,
+    pub forward: &'static str,
+    pub reload: &'static str,
+    pub home: &'static str,
+    pub fullscreen: &'static str,
+    pub picture_in_picture: &'static str,
+    pub dev_tools: &'static str,
+    pub quit: &'static str,
+}
+
+impl ActionShortcuts {
+    pub fn for_os(os: Os) -> Self {
+        Self {
+            add_platform: Action::AddPlatform.accelerator_for(os),
+            launchpad: Action::Launchpad.accelerator_for(os),
+            platform_below: Action::PlatformBelow.accelerator_for(os),
+            platform_above: Action::PlatformAbove.accelerator_for(os),
+            settings: Action::Settings.accelerator_for(os),
+            back: Action::Back.accelerator_for(os),
+            forward: Action::Forward.accelerator_for(os),
+            reload: Action::Reload.accelerator_for(os),
+            home: Action::Home.accelerator_for(os),
+            fullscreen: Action::Fullscreen.accelerator_for(os),
+            picture_in_picture: Action::PictureInPicture.accelerator_for(os),
+            dev_tools: Action::DevTools.accelerator_for(os),
+            quit: Action::Quit.accelerator_for(os),
+        }
+    }
+
+    #[cfg(test)]
+    fn of(&self, action: Action) -> &'static str {
+        match action {
+            Action::AddPlatform => self.add_platform,
+            Action::Launchpad => self.launchpad,
+            Action::PlatformBelow => self.platform_below,
+            Action::PlatformAbove => self.platform_above,
+            Action::Settings => self.settings,
+            Action::Back => self.back,
+            Action::Forward => self.forward,
+            Action::Reload => self.reload,
+            Action::Home => self.home,
+            Action::Fullscreen => self.fullscreen,
+            Action::PictureInPicture => self.picture_in_picture,
+            Action::DevTools => self.dev_tools,
+            Action::Quit => self.quit,
+        }
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShortcutsByOs {
+    pub mac: ActionShortcuts,
+    pub windows: ActionShortcuts,
+}
+
+pub fn shortcuts_by_os() -> ShortcutsByOs {
+    ShortcutsByOs {
+        mac: ActionShortcuts::for_os(Os::Mac),
+        windows: ActionShortcuts::for_os(Os::Windows),
     }
 }
 
@@ -133,5 +211,17 @@ mod tests {
     #[test]
     fn quits_with_command_or_control_q() {
         assert_eq!(Action::with_accelerator("CmdOrCtrl+Q"), Some(Action::Quit));
+    }
+
+    #[test]
+    fn exports_every_actions_shortcut_for_each_os() {
+        let exported = shortcuts_by_os();
+        for action in Action::ALL {
+            assert_eq!(exported.mac.of(action), action.accelerator_for(Os::Mac));
+            assert_eq!(
+                exported.windows.of(action),
+                action.accelerator_for(Os::Windows)
+            );
+        }
     }
 }
