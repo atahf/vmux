@@ -177,6 +177,18 @@ impl Profile {
         )?;
         write_atomically(&file, &sealed).map_err(|error| error.to_string())
     }
+
+    #[cfg(test)]
+    pub fn in_folder_for_testing(folder: PathBuf) -> Self {
+        Self {
+            folder,
+            local_data_key: zeroize::Zeroizing::new([0; sealed::KEY_LENGTH]),
+            engine_data: None,
+            locked: AtomicBool::new(false),
+            opens_again_after_exiting: AtomicBool::new(false),
+            changing_the_lock: Mutex::new(()),
+        }
+    }
 }
 
 pub fn starting_state_for_testing() -> Option<String> {
