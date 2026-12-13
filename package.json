@@ -13,6 +13,7 @@
   },
   "type": "module",
   "scripts": {
+    "bindings": "UPDATE_BINDINGS=1 cargo test --lib typescript_bindings_are_up_to_date",
     "build": "vite build",
     "build:mac": "tauri build --target aarch64-apple-darwin --bundles app,dmg",
     "build:win": "tauri build --target x86_64-pc-windows-msvc --bundles nsis",

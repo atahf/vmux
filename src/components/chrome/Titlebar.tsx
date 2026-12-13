@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 
 import { WindowButtons } from "@/components/chrome/WindowButtons";
 import { useHubState } from "@/hooks/useHubState";
+import type { Os, PageAddress } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import type { Os, PageAddress } from "@/lib/ipc";
 import { distinctPlatformName } from "@/lib/platform";
 
 const WINDOWS_CAPTION_BUTTONS_WIDTH_WHEN_UNREPORTED = "138px";

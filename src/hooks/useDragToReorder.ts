@@ -1,5 +1,6 @@
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
+import { send } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 
 const DRAG_STARTS_AFTER_PX = 4;
@@ -104,7 +105,7 @@ export function useDragToReorder(platforms: ShownPlatform[], scroller: HTMLEleme
       if (!order) return;
       clickEndsADrag.current = true;
       setDragged(null);
-      if (keep && order.join("\n") !== saved) window.hub.setPlatformOrder(order);
+      if (keep && order.join("\n") !== saved) send({ type: "setPlatformOrder", order });
       else setDraft(null);
     };
 

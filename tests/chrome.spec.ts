@@ -1,6 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { expectCall, expectNoCall, NETFLIX, openHub, pushState, TWITCH, YOUTUBE } from "./hub";
+import {
+  expectAction,
+  expectCall,
+  expectNoAction,
+  NETFLIX,
+  openHub,
+  pushState,
+  TWITCH,
+  YOUTUBE,
+} from "./hub";
 
 const sidebar = (page: Page) => page.getByRole("navigation", { name: "Platforms" });
 const tile = (page: Page, name: string) => sidebar(page).getByRole("button", { name, exact: true });
@@ -36,7 +45,7 @@ test.describe("sidebar", () => {
   test("selects a platform when its tile is clicked", async ({ page }) => {
     await openHub(page, "/chrome");
     await tile(page, "YouTube").click();
-    await expectCall(page, "select", { id: YOUTUBE.id });
+    await expectAction(page, { type: "select", id: YOUTUBE.id });
   });
 
   test("marks the platform that is open", async ({ page }) => {
@@ -72,8 +81,11 @@ test.describe("sidebar", () => {
     await dragTile(page, "Netflix", "Twitch");
     expect(await tileOrder(page)).toEqual(["YouTube", "Twitch", "Netflix"]);
     await page.mouse.up();
-    await expectCall(page, "set_platform_order", { order: ["youtube", "twitch", "netflix"] });
-    await expectNoCall(page, "select");
+    await expectAction(page, {
+      type: "setPlatformOrder",
+      order: ["youtube", "twitch", "netflix"],
+    });
+    await expectNoAction(page, "select");
   });
 
   test("cancels a drag with Escape", async ({ page }) => {
@@ -82,8 +94,8 @@ test.describe("sidebar", () => {
     await page.keyboard.press("Escape");
     await page.mouse.up();
     expect(await tileOrder(page)).toEqual(["Netflix", "YouTube", "Twitch"]);
-    await expectNoCall(page, "set_platform_order");
-    await expectNoCall(page, "select");
+    await expectNoAction(page, "setPlatformOrder");
+    await expectNoAction(page, "select");
   });
 
   test("treats a tiny movement as a click, not a drag", async ({ page }) => {
@@ -94,8 +106,8 @@ test.describe("sidebar", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + 22, box.y + 21);
     await page.mouse.up();
-    await expectCall(page, "select", { id: YOUTUBE.id });
-    await expectNoCall(page, "set_platform_order");
+    await expectAction(page, { type: "select", id: YOUTUBE.id });
+    await expectNoAction(page, "setPlatformOrder");
   });
 
   test("navigates the open platform", async ({ page }) => {
@@ -109,7 +121,7 @@ test.describe("sidebar", () => {
       ["Platform home", "home"],
     ] as const) {
       await page.getByRole("button", { name: label, exact: true }).click();
-      await expectCall(page, "navigate", { action });
+      await expectAction(page, { type: "navigate", action });
     }
   });
 
@@ -126,7 +138,7 @@ test.describe("sidebar", () => {
     await expect(pictureInPicture).toBeDisabled();
     await pushState(page, { activeId: NETFLIX.id, activePlatformShowsAVideo: true });
     await pictureInPicture.click();
-    await expectCall(page, "toggle_picture_in_picture");
+    await expectAction(page, { type: "togglePictureInPicture" });
   });
 
   test("marks the platform playing in picture in picture", async ({ page }) => {
@@ -143,7 +155,7 @@ test.describe("sidebar", () => {
       ["Add platform", "add-platform"],
     ] as const) {
       await sidebar(page).locator("..").getByRole("button", { name: label, exact: true }).click();
-      await expectCall(page, "select", { id });
+      await expectAction(page, { type: "select", id });
     }
   });
 
@@ -173,7 +185,7 @@ test.describe("main area", () => {
     await openHub(page, "/chrome", { state: { platforms: [] } });
     await expect(page.getByRole("heading", { name: "No platforms yet" })).toBeVisible();
     await page.getByRole("main").getByRole("button", { name: "Add platform" }).click();
-    await expectCall(page, "select", { id: "add-platform" });
+    await expectAction(page, { type: "select", id: "add-platform" });
   });
 
   test("asks to pick a platform when none is open", async ({ page }) => {
@@ -187,7 +199,7 @@ test.describe("main area", () => {
     });
     await expect(page.getByText("Every platform is hidden.")).toBeVisible();
     await page.getByRole("button", { name: "Manage platforms in Settings" }).click();
-    await expectCall(page, "select", { id: "settings" });
+    await expectAction(page, { type: "select", id: "settings" });
   });
 
   test("leaves the area to the platform page while one is open", async ({ page }) => {

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { expectCall, openHub } from "./hub";
+import { expectAction, openHub } from "./hub";
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 const breadcrumb = (page: Page) => page.locator('[aria-current="page"]');
@@ -45,7 +45,7 @@ test("moves between tabs with the arrow keys, wrapping around", async ({ page })
 test("closes with its close button", async ({ page }) => {
   await openHub(page, "/overlay/settings");
   await page.getByRole("button", { name: "Close settings" }).click();
-  await expectCall(page, "close_overlay");
+  await expectAction(page, { type: "closeOverlay" });
 });
 
 test.describe("Shortcuts", () => {

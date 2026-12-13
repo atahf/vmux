@@ -3,8 +3,9 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/ActionButton";
 import { usePlatformIds } from "@/hooks/useShownPlatforms";
+import type { AddPlatformOutcome } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import type { AddPlatformOutcome, UnknownPlatform } from "@/lib/ipc";
+import { addPlatform } from "@/lib/hub";
 import {
   homeUrlFrom,
   MAX_PLATFORM_ID_LENGTH,
@@ -33,7 +34,7 @@ type Wanted = { home: string; id: string };
 const ADDRESS_PROBLEM = "Enter a web address, such as example.com.";
 
 function failureOf(
-  outcome: AddPlatformOutcome | UnknownPlatform | undefined,
+  outcome: AddPlatformOutcome | null | undefined,
   error: Error | null,
 ): string | undefined {
   if (error) return error.message;
@@ -62,7 +63,7 @@ export function AddPlatformForm({ onAdded, onCancel }: Props) {
   const showsIdProblem = (triedToAdd || typedId !== null) && id !== "" && idProblem !== undefined;
 
   const add = useMutation({
-    mutationFn: (wanted: Wanted) => window.hub.addPlatform(wanted.home, wanted.id),
+    mutationFn: (wanted: Wanted) => addPlatform(wanted.home, wanted.id),
     onSuccess: (outcome) => {
       if (outcome?.status === "added") onAdded(outcome.platformId);
     },

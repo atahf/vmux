@@ -1,7 +1,7 @@
 import { defineConfig } from "oxfmt";
 
 export default defineConfig({
-  ignorePatterns: ["src/routeTree.gen.ts", "src-tauri/gen/**", "target/**"],
+  ignorePatterns: ["src/lib/bindings.ts", "src/routeTree.gen.ts", "src-tauri/gen/**", "target/**"],
   printWidth: 100,
   useTabs: false,
   tabWidth: 2,

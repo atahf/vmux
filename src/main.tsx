@@ -4,7 +4,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { connectToTheHub } from "@/lib/hub";
+import { connectOverlayRoute } from "@/lib/hub";
 import { keepHubQueriesUpToDate } from "@/lib/hub-queries";
 import { queryClient } from "@/lib/queryClient";
 import { router } from "@/router";
@@ -12,7 +12,7 @@ import { router } from "@/router";
 const root = document.getElementById("root");
 if (!root) throw new Error("missing #root");
 
-window.hub = await connectToTheHub();
+await connectOverlayRoute();
 keepHubQueriesUpToDate(queryClient);
 
 createRoot(root).render(

@@ -1,6 +1,7 @@
 import { AddPlatformForm } from "@/components/add-platform/AddPlatformForm";
 import { CloseButton } from "@/components/CloseButton";
 import { Overlay, useOverlay } from "@/components/Overlay";
+import { send } from "@/lib/hub";
 
 export function AddPlatformDialog({ overSettings = false }: { overSettings?: boolean }) {
   const overlay = useOverlay();
@@ -8,7 +9,7 @@ export function AddPlatformDialog({ overSettings = false }: { overSettings?: boo
 
   const added = (platformId: string): void => {
     if (overSettings) close();
-    else window.hub.select(platformId);
+    else send({ type: "select", id: platformId });
   };
 
   return (

@@ -1,6 +1,7 @@
 import { ActionButton } from "@/components/ActionButton";
+import type { UpdateState } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import type { UpdateState } from "@/lib/ipc";
+import { send } from "@/lib/hub";
 
 type Shown = {
   report: string;
@@ -10,9 +11,9 @@ type Shown = {
   press?: () => void;
 };
 
-const checkForUpdates = () => window.hub.checkForUpdates();
-const downloadUpdate = () => window.hub.downloadUpdate();
-const restartToUpdate = () => window.hub.restartToUpdate();
+const checkForUpdates = () => send({ type: "checkForUpdates" });
+const downloadUpdate = () => send({ type: "downloadUpdate" });
+const restartToUpdate = () => send({ type: "restartToUpdate" });
 
 function shownFor(update: UpdateState): Shown {
   switch (update.status) {

@@ -3,8 +3,9 @@ import { useRef, useState } from "react";
 
 import { ActionButton } from "@/components/ActionButton";
 import { PassphraseForm } from "@/components/settings/PassphraseForm";
+import type { PlatformDataOutcome } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import type { PlatformDataOutcome, UnknownPlatform } from "@/lib/ipc";
+import { platformData } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 
 const ACTION_BAR = "flex flex-wrap items-center gap-x-3 gap-y-2";
@@ -26,24 +27,24 @@ type Props = {
 const ACTIONS: Record<
   Action,
   {
-    run: (platformId: string, passphrase: string) => Promise<PlatformDataOutcome | UnknownPlatform>;
+    run: (platformId: string, passphrase: string) => Promise<PlatformDataOutcome | null>;
     whenDone: (platformName: string) => string;
   }
 > = {
   export: {
-    run: (platformId, passphrase) => window.hub.exportPlatformData(platformId, passphrase),
+    run: (platformId, passphrase) => platformData({ type: "export", platformId, passphrase }),
     whenDone: () => "Saved to the file.",
   },
   import: {
-    run: (platformId, passphrase) => window.hub.importPlatformData(platformId, passphrase),
+    run: (platformId, passphrase) => platformData({ type: "import", platformId, passphrase }),
     whenDone: (platformName) => `Imported. Open ${platformName} to use it.`,
   },
   reset: {
-    run: (platformId) => window.hub.resetPlatformData(platformId),
+    run: (platformId) => platformData({ type: "reset", platformId }),
     whenDone: (platformName) => `Reset. ${platformName} is signed out.`,
   },
   remove: {
-    run: (platformId) => window.hub.removePlatform(platformId),
+    run: (platformId) => platformData({ type: "remove", platformId }),
     whenDone: (platformName) => `${platformName} is removed.`,
   },
 };
@@ -58,7 +59,7 @@ const QUESTIONS: Record<ActionAskedAboutFirst, (platformName: string) => string>
 function reportOf(
   platformName: string,
   action: Action | undefined,
-  outcome: PlatformDataOutcome | UnknownPlatform | undefined,
+  outcome: PlatformDataOutcome | null | undefined,
   error: Error | null,
 ): Report | null {
   if (error) return { text: error.message, failed: true };

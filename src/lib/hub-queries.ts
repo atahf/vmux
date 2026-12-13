@@ -1,6 +1,7 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 
-import type { HubState, PlatformIcons } from "@/lib/ipc";
+import type { HubState } from "@/lib/bindings";
+import { getIcons, getState, onIcons, onState, type PlatformIcons } from "@/lib/hub";
 
 const HUB_STATE_KEY = ["hub-state"] as const;
 const ICONS_KEY = ["platform-icons"] as const;
@@ -14,10 +15,10 @@ const ASKED_ONCE_THEN_KEPT_CURRENT_BY_PUSHES = {
 export const hubStateQuery = queryOptions({
   queryKey: HUB_STATE_KEY,
   queryFn: async ({ client }): Promise<HubState> => {
-    const asked = await window.hub.getState();
+    const asked = await getState();
     const pushedWhileAsking = client.getQueryData<HubState>(HUB_STATE_KEY);
     const state = pushedWhileAsking ?? asked;
-    if (!state) throw new Error("the main process did not recognise this page as a hub page");
+    if (!state) throw new Error("the hub did not recognise this page");
     return state;
   },
   ...ASKED_ONCE_THEN_KEPT_CURRENT_BY_PUSHES,
@@ -26,7 +27,7 @@ export const hubStateQuery = queryOptions({
 export const platformIconsQuery = queryOptions({
   queryKey: ICONS_KEY,
   queryFn: async ({ client }): Promise<PlatformIcons> => {
-    const asked = await window.hub.getIcons();
+    const asked = await getIcons();
     const pushedWhileAsking = client.getQueryData<PlatformIcons>(ICONS_KEY);
     return pushedWhileAsking ?? asked ?? NO_ICONS;
   },
@@ -34,6 +35,6 @@ export const platformIconsQuery = queryOptions({
 });
 
 export function keepHubQueriesUpToDate(queryClient: QueryClient): void {
-  window.hub.onState((state) => queryClient.setQueryData(HUB_STATE_KEY, state));
-  window.hub.onIcons((icons) => queryClient.setQueryData(ICONS_KEY, icons));
+  onState((state) => queryClient.setQueryData(HUB_STATE_KEY, state));
+  onIcons((icons) => queryClient.setQueryData(ICONS_KEY, icons));
 }

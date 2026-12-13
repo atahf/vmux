@@ -2,7 +2,8 @@ import { ActionButton } from "@/components/ActionButton";
 import { Icon } from "@/components/Icon";
 import { NothingShown } from "@/components/NothingShown";
 import { useEveryPlatform, useShownPlatforms } from "@/hooks/useShownPlatforms";
-import { ADD_PLATFORM_VIEW_ID } from "@/lib/ipc";
+import { send } from "@/lib/hub";
+import { ADD_PLATFORM_VIEW_ID } from "@/lib/overlay";
 
 const CONTENT = "flex max-w-[360px] flex-col items-center text-center text-muted";
 
@@ -26,7 +27,10 @@ export function NoPlatformOpen() {
       <p className="mb-[18px] leading-[1.5]">
         Add a streaming site you use. vmux opens it in its own tab and keeps you signed in.
       </p>
-      <ActionButton className="text-text" onClick={() => window.hub.select(ADD_PLATFORM_VIEW_ID)}>
+      <ActionButton
+        className="text-text"
+        onClick={() => send({ type: "select", id: ADD_PLATFORM_VIEW_ID })}
+      >
         <Icon id="add" />
         Add platform
       </ActionButton>
