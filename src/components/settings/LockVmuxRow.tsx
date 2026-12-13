@@ -2,8 +2,7 @@ import { useState } from "react";
 
 import { SettingsRow } from "@/components/settings/SettingsGroup";
 import { Switch } from "@/components/Switch";
-import type { Os } from "@/lib/bindings";
-import { setLockVmux } from "@/lib/hub";
+import { commands, type Os } from "@/lib/bindings";
 
 const ASKS_FOR: Record<Os, string> = {
   windows: "Windows Hello",
@@ -23,7 +22,7 @@ export function LockVmuxRow({ locked, os }: Props) {
     setChanging(true);
     setFailure(null);
     try {
-      setFailure(await setLockVmux(lock));
+      setFailure(await commands.setLockVmux(lock));
     } finally {
       setChanging(false);
     }

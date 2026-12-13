@@ -5,9 +5,9 @@ import { Keys } from "@/components/Keys";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { PlatformDataActions } from "@/components/settings/PlatformDataActions";
 import { Switch } from "@/components/Switch";
-import type { Os } from "@/lib/bindings";
+import { commands, type Os } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import { send } from "@/lib/hub";
+import { tell } from "@/lib/hub";
 import { MAX_PLATFORM_NAME_LENGTH } from "@/lib/platform";
 import type { ShownPlatform } from "@/lib/platforms";
 import { platformShortcut } from "@/lib/shortcuts";
@@ -189,9 +189,7 @@ function NameField({ platform }: { platform: ShownPlatform }) {
   const save = (): void => {
     const tidied = name.trim();
     if (tidied === "") setName(platform.name);
-    else if (tidied !== platform.name) {
-      send({ type: "renamePlatform", platformId: platform.id, name: tidied });
-    }
+    else if (tidied !== platform.name) tell(commands.renamePlatform(platform.id, tidied));
   };
 
   return (

@@ -1,8 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { HubAction, UpdateState } from "@/lib/bindings";
+import type { UpdateState } from "@/lib/bindings";
 
-import { expectAction, expectCall, openHub, pushState, reply } from "./hub";
+import { expectCall, openHub, pushState, reply } from "./hub";
 
 const ROUTE = "/overlay/settings?tab=about";
 const panel = (page: Page) => page.getByRole("tabpanel", { name: "About" });
@@ -22,7 +22,7 @@ test("turns automatic updates on", async ({ page }) => {
   await expect(automatic).toHaveAttribute("aria-checked", "false");
   await expect(panel(page)).toContainText("vmux only checks when you ask");
   await automatic.click();
-  await expectAction(page, { type: "setUpdateAutomatically", automatically: true });
+  await expectCall(page, "set_update_automatically", { automatically: true });
   await pushState(page, { update: { status: "notCheckedYet", automatically: true } });
   await expect(automatic).toHaveAttribute("aria-checked", "true");
   await expect(panel(page)).toContainText("vmux checks every 6 hours");
@@ -32,7 +32,7 @@ const EVERY_UPDATE_STATE: {
   update: UpdateState;
   report: string;
   button: string;
-  presses?: HubAction;
+  presses?: string;
 }[] = [
   {
     update: { status: "unavailable", automatically: false },
@@ -43,7 +43,7 @@ const EVERY_UPDATE_STATE: {
     update: { status: "notCheckedYet", automatically: false },
     report: "",
     button: "Check for updates",
-    presses: { type: "checkForUpdates" },
+    presses: "check_for_updates",
   },
   {
     update: { status: "checking", automatically: false },
@@ -54,13 +54,13 @@ const EVERY_UPDATE_STATE: {
     update: { status: "upToDate", automatically: false },
     report: "vmux is up to date.",
     button: "Check for updates",
-    presses: { type: "checkForUpdates" },
+    presses: "check_for_updates",
   },
   {
     update: { status: "available", version: "2.0.0", automatically: false },
     report: "Version 2.0.0 is available.",
     button: "Download",
-    presses: { type: "downloadUpdate" },
+    presses: "download_update",
   },
   {
     update: { status: "downloading", version: "2.0.0", percent: 42, automatically: false },
@@ -71,19 +71,19 @@ const EVERY_UPDATE_STATE: {
     update: { status: "ready", version: "2.0.0", automatically: false },
     report: "Version 2.0.0 is ready to install.",
     button: "Restart to update",
-    presses: { type: "restartToUpdate" },
+    presses: "restart_to_update",
   },
   {
     update: { status: "ready", version: "2.0.0", automatically: true },
     report: "Version 2.0.0 installs when vmux quits.",
     button: "Restart to update",
-    presses: { type: "restartToUpdate" },
+    presses: "restart_to_update",
   },
   {
     update: { status: "failed", reason: "GitHub couldn't be reached.", automatically: false },
     report: "GitHub couldn't be reached.",
     button: "Try again",
-    presses: { type: "checkForUpdates" },
+    presses: "check_for_updates",
   },
 ];
 
@@ -95,7 +95,7 @@ for (const { update, report, button, presses } of EVERY_UPDATE_STATE) {
     const action = updates(page).getByRole("button", { name: button });
     if (presses) {
       await action.click();
-      await expectAction(page, presses);
+      await expectCall(page, presses);
     } else {
       await expect(action).toBeDisabled();
     }

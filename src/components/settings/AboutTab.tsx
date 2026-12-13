@@ -3,8 +3,8 @@ import { LockVmuxRow } from "@/components/settings/LockVmuxRow";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
 import { UpdateStatus } from "@/components/settings/UpdateStatus";
 import { Switch } from "@/components/Switch";
-import type { HubState } from "@/lib/bindings";
-import { send } from "@/lib/hub";
+import { commands, type HubState } from "@/lib/bindings";
+import { tell } from "@/lib/hub";
 
 const CARD_BACKGROUND =
   "[background:radial-gradient(circle_at_0%_0%,color-mix(in_srgb,var(--color-text)_6%,transparent),transparent_60%),var(--color-panel)]";
@@ -48,7 +48,7 @@ export function AboutTab({ state }: Props) {
             <Switch
               on={state.update.automatically}
               label="Update automatically"
-              onChange={(automatically) => send({ type: "setUpdateAutomatically", automatically })}
+              onChange={(automatically) => tell(commands.setUpdateAutomatically(automatically))}
             />
           }
         />

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { expectAction, NETFLIX, openHub, pushState } from "./hub";
+import { expectCall, NETFLIX, openHub, pushState } from "./hub";
 
 const resume = { platformId: NETFLIX.id, label: "Stranger Things" };
 
@@ -10,13 +10,13 @@ test("offers to go back to where the platform was left", async ({ page }) => {
   await expect(prompt).toContainText("Stranger Things");
   await expect(prompt).toContainText("N");
   await prompt.getByRole("button", { name: "Go back" }).click();
-  await expectAction(page, { type: "answerResume", accept: true });
+  await expectCall(page, "answer_resume", { accept: true });
 });
 
 test("can be dismissed", async ({ page }) => {
   await openHub(page, "/prompt", { state: { activeId: NETFLIX.id, resume } });
   await page.getByRole("button", { name: "Dismiss" }).click();
-  await expectAction(page, { type: "answerResume", accept: false });
+  await expectCall(page, "answer_resume", { accept: false });
 });
 
 test("shows the platform's icon", async ({ page }) => {

@@ -1,17 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import {
-  expectAction,
-  expectNoAction,
-  expectNoPlatformData,
-  expectPlatformData,
-  NETFLIX,
-  openHub,
-  pushState,
-  reply,
-  TWITCH,
-  YOUTUBE,
-} from "./hub";
+import { expectCall, expectNoCall, NETFLIX, openHub, pushState, TWITCH, YOUTUBE } from "./hub";
 
 const ROUTE = "/overlay/settings?tab=platforms";
 const panel = (page: Page) => page.getByRole("tabpanel", { name: "Platforms" });
@@ -29,7 +18,7 @@ test("turns resuming where you left off off and on", async ({ page }) => {
   const resume = panel(page).getByRole("switch", { name: "Resume where you left off" });
   await expect(resume).toHaveAttribute("aria-checked", "true");
   await resume.click();
-  await expectAction(page, { type: "setResumeWhereLeftOff", resumes: false });
+  await expectCall(page, "set_resume_where_left_off", { resumes: false });
   await pushState(page, { resumesWhereLeftOff: false });
   await expect(resume).toHaveAttribute("aria-checked", "false");
   await expect(panel(page)).toContainText("vmux keeps no record of the pages you visit");
@@ -54,9 +43,9 @@ test("hides and shows a platform", async ({ page }) => {
   await expect(youtube).toHaveAttribute("aria-checked", "true");
   await expect(twitch).toHaveAttribute("aria-checked", "false");
   await youtube.click();
-  await expectAction(page, { type: "setPlatformShown", platformId: YOUTUBE.id, shown: false });
+  await expectCall(page, "set_platform_shown", { platformId: YOUTUBE.id, shown: false });
   await twitch.click();
-  await expectAction(page, { type: "setPlatformShown", platformId: TWITCH.id, shown: true });
+  await expectCall(page, "set_platform_shown", { platformId: TWITCH.id, shown: true });
 });
 
 test("explains what hiding keeps", async ({ page }) => {
@@ -70,15 +59,9 @@ test("moves platforms up and down", async ({ page }) => {
   await expect(panel(page).getByRole("button", { name: "Move Netflix up" })).toBeDisabled();
   await expect(panel(page).getByRole("button", { name: "Move Twitch down" })).toBeDisabled();
   await panel(page).getByRole("button", { name: "Move Netflix down" }).click();
-  await expectAction(page, {
-    type: "setPlatformOrder",
-    order: ["youtube", "netflix", "twitch"],
-  });
+  await expectCall(page, "set_platform_order", { order: ["youtube", "netflix", "twitch"] });
   await panel(page).getByRole("button", { name: "Move Twitch up" }).click();
-  await expectAction(page, {
-    type: "setPlatformOrder",
-    order: ["netflix", "twitch", "youtube"],
-  });
+  await expectCall(page, "set_platform_order", { order: ["netflix", "twitch", "youtube"] });
 });
 
 test("shows a platform's address and ID when expanded", async ({ page }) => {
@@ -99,7 +82,7 @@ test("renames a platform", async ({ page }) => {
   const name = details(page, NETFLIX.id).getByRole("textbox", { name: "Name" });
   await name.fill("  Movies  ");
   await name.press("Enter");
-  await expectAction(page, { type: "renamePlatform", platformId: NETFLIX.id, name: "Movies" });
+  await expectCall(page, "rename_platform", { platformId: NETFLIX.id, name: "Movies" });
 });
 
 test("keeps the name when the new one is empty or cancelled", async ({ page }) => {
@@ -113,7 +96,7 @@ test("keeps the name when the new one is empty or cancelled", async ({ page }) =
   await name.press("Escape");
   await expect(name).toHaveValue("Netflix");
   await name.blur();
-  await expectNoAction(page, "renamePlatform");
+  await expectNoCall(page, "rename_platform");
 });
 
 test("signs a platform out when vmux quits", async ({ page }) => {
@@ -124,15 +107,11 @@ test("signs a platform out when vmux quits", async ({ page }) => {
   });
   await expect(signOut).toHaveAttribute("aria-checked", "false");
   await signOut.click();
-  await expectAction(page, {
-    type: "setSignOutOnQuit",
-    platformId: YOUTUBE.id,
-    signsOut: true,
-  });
+  await expectCall(page, "set_sign_out_on_quit", { platformId: YOUTUBE.id, signsOut: true });
 });
 
 test("exports a platform's data with a passphrase", async ({ page }) => {
-  await openHub(page, ROUTE, { replies: { platform_data: { status: "done" } } });
+  await openHub(page, ROUTE, { replies: { export_platform_data: { status: "done" } } });
   await expand(page, NETFLIX.id);
   const row = details(page, NETFLIX.id);
   await row.getByRole("button", { name: "Export Netflix data" }).click();
@@ -148,8 +127,7 @@ test("exports a platform's data with a passphrase", async ({ page }) => {
   await expect(row.getByRole("status")).toHaveText("The passphrases don't match.");
   await again.fill("long enough");
   await exportNow.click();
-  await expectPlatformData(page, {
-    type: "export",
+  await expectCall(page, "export_platform_data", {
     platformId: NETFLIX.id,
     passphrase: "long enough",
   });
@@ -158,7 +136,7 @@ test("exports a platform's data with a passphrase", async ({ page }) => {
 
 test("imports a platform's data", async ({ page }) => {
   await openHub(page, ROUTE, {
-    replies: { platform_data: { status: "done", note: "Signed in as you." } },
+    replies: { import_platform_data: { status: "done", note: "Signed in as you." } },
   });
   await expand(page, NETFLIX.id);
   const row = details(page, NETFLIX.id);
@@ -168,13 +146,13 @@ test("imports a platform's data", async ({ page }) => {
   await expect(importNow).toBeDisabled();
   await row.getByLabel("Passphrase for Netflix data").fill("x");
   await importNow.click();
-  await expectPlatformData(page, { type: "import", platformId: NETFLIX.id, passphrase: "x" });
+  await expectCall(page, "import_platform_data", { platformId: NETFLIX.id, passphrase: "x" });
   await expect(row.getByRole("status")).toHaveText("Signed in as you.");
 });
 
 test("reports a failed import and stays quiet when it is cancelled", async ({ page }) => {
   await openHub(page, ROUTE, {
-    replies: { platform_data: { status: "failed", reason: "Wrong passphrase." } },
+    replies: { import_platform_data: { status: "failed", reason: "Wrong passphrase." } },
   });
   await expand(page, NETFLIX.id);
   const row = details(page, NETFLIX.id);
@@ -182,7 +160,9 @@ test("reports a failed import and stays quiet when it is cancelled", async ({ pa
   await row.getByLabel("Passphrase for Netflix data").fill("nope");
   await row.getByRole("button", { name: "Import Netflix data now" }).click();
   await expect(row.getByRole("status")).toHaveText("Wrong passphrase.");
-  await reply(page, "platform_data", { status: "cancelled" });
+  await page.evaluate(() => {
+    window.fakeTauri.replies.import_platform_data = { status: "cancelled" };
+  });
   await row.getByRole("button", { name: "Import Netflix data" }).click();
   await row.getByLabel("Passphrase for Netflix data").fill("again");
   await row.getByRole("button", { name: "Import Netflix data now" }).click();
@@ -197,38 +177,38 @@ test("can back out of a passphrase", async ({ page }) => {
   await row.getByLabel("Passphrase for Netflix data").fill("long enough");
   await row.getByRole("button", { name: "Cancel" }).click();
   await expect(row.getByRole("button", { name: "Export Netflix data" })).toBeVisible();
-  await expectNoPlatformData(page, "export");
+  await expectNoCall(page, "export_platform_data");
 });
 
 test("asks before resetting a platform", async ({ page }) => {
-  await openHub(page, ROUTE, { replies: { platform_data: { status: "done" } } });
+  await openHub(page, ROUTE, { replies: { reset_platform_data: { status: "done" } } });
   await expand(page, YOUTUBE.id);
   const row = details(page, YOUTUBE.id);
   await row.getByRole("button", { name: "Reset YouTube data" }).click();
   await expect(row).toContainText("Reset YouTube? You will be signed out of it in vmux");
   await row.getByRole("button", { name: "Cancel" }).click();
-  await expectNoPlatformData(page, "reset");
+  await expectNoCall(page, "reset_platform_data");
   await row.getByRole("button", { name: "Reset YouTube data" }).click();
   await row.getByRole("button", { name: "Reset YouTube now" }).click();
-  await expectPlatformData(page, { type: "reset", platformId: YOUTUBE.id });
+  await expectCall(page, "reset_platform_data", { platformId: YOUTUBE.id });
   await expect(row.getByRole("status")).toHaveText("Reset. YouTube is signed out.");
 });
 
 test("asks before removing a platform", async ({ page }) => {
-  await openHub(page, ROUTE, { replies: { platform_data: { status: "done" } } });
+  await openHub(page, ROUTE, { replies: { remove_platform: { status: "done" } } });
   await expand(page, TWITCH.id);
   const row = details(page, TWITCH.id);
   await row.getByRole("button", { name: "Remove Twitch", exact: true }).click();
   await expect(row).toContainText("Remove Twitch? You will be signed out of it");
   await row.getByRole("button", { name: "Remove Twitch now" }).click();
-  await expectPlatformData(page, { type: "remove", platformId: TWITCH.id });
+  await expectCall(page, "remove_platform", { platformId: TWITCH.id });
   await expect(row.getByRole("status")).toHaveText("Twitch is removed.");
 });
 
 test("adds a platform from Settings", async ({ page }) => {
   await openHub(page, ROUTE);
   await panel(page).getByRole("button", { name: "Add platform" }).click();
-  await expectAction(page, { type: "select", id: "add-platform" });
+  await expectCall(page, "select", { id: "add-platform" });
 });
 
 test("says when there are no platforms yet", async ({ page }) => {

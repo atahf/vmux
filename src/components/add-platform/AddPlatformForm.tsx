@@ -3,9 +3,8 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/ActionButton";
 import { usePlatformIds } from "@/hooks/useShownPlatforms";
-import type { AddPlatformOutcome } from "@/lib/bindings";
+import { type AddPlatformOutcome, commands } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import { addPlatform } from "@/lib/hub";
 import {
   homeUrlFrom,
   MAX_PLATFORM_ID_LENGTH,
@@ -63,7 +62,7 @@ export function AddPlatformForm({ onAdded, onCancel }: Props) {
   const showsIdProblem = (triedToAdd || typedId !== null) && id !== "" && idProblem !== undefined;
 
   const add = useMutation({
-    mutationFn: (wanted: Wanted) => addPlatform(wanted.home, wanted.id),
+    mutationFn: (wanted: Wanted) => commands.addPlatform(wanted.home, wanted.id),
     onSuccess: (outcome) => {
       if (outcome?.status === "added") onAdded(outcome.platformId);
     },

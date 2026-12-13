@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { expectAction, expectCall, expectNoAction, expectNoCall, openHub, reply } from "./hub";
+import { expectCall, expectNoCall, openHub, reply } from "./hub";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Add a platform" });
 const address = (page: Page) => dialog(page).getByRole("textbox", { name: "Address" });
@@ -35,7 +35,7 @@ test("adds the platform and opens it", async ({ page }) => {
   await address(page).fill("crunchyroll.com");
   await addButton(page).click();
   await expectCall(page, "add_platform", { home: "https://crunchyroll.com/", id: "crunchyroll" });
-  await expectAction(page, { type: "select", id: "crunchyroll" });
+  await expectCall(page, "select", { id: "crunchyroll" });
 });
 
 test("adds with Enter and a chosen ID", async ({ page }) => {
@@ -99,13 +99,13 @@ test("shows why the hub couldn't add it", async ({ page }) => {
   await address(page).fill("example.org");
   await expect(problem(page)).toHaveText("");
   await addButton(page).click();
-  await expectAction(page, { type: "select", id: "example" });
+  await expectCall(page, "select", { id: "example" });
 });
 
 test("closes with Cancel", async ({ page }) => {
   await openHub(page, "/overlay/add-platform");
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
-  await expectAction(page, { type: "closeOverlay" });
+  await expectCall(page, "close_overlay");
 });
 
 test("goes back to Settings after adding from there", async ({ page }) => {
@@ -115,6 +115,6 @@ test("goes back to Settings after adding from there", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeAttached();
   await address(page).fill("crunchyroll.com");
   await addButton(page).click();
-  await expectAction(page, { type: "closeOverlay" });
-  await expectNoAction(page, "select");
+  await expectCall(page, "close_overlay");
+  await expectNoCall(page, "select");
 });

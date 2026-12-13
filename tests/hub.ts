@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import type { HubAction, HubState, PlatformDataAction } from "@/lib/bindings";
+import type { HubState } from "@/lib/bindings";
 import type { PlatformIcons } from "@/lib/hub";
 import type { Platform } from "@/lib/platform";
 
@@ -97,31 +97,4 @@ export async function expectCall(
 
 export async function expectNoCall(page: Page, cmd: string): Promise<void> {
   expect(await callsTo(page, cmd)).toEqual([]);
-}
-
-export async function actionsSent(page: Page, type?: HubAction["type"]): Promise<HubAction[]> {
-  const calls = await callsTo(page, "hub_action");
-  const actions = calls.map((args) => args.action as HubAction);
-  return type ? actions.filter((action) => action.type === type) : actions;
-}
-
-export async function expectAction(page: Page, action: HubAction): Promise<void> {
-  await expectCall(page, "hub_action", { action });
-}
-
-export async function expectNoAction(page: Page, type?: HubAction["type"]): Promise<void> {
-  expect(await actionsSent(page, type)).toEqual([]);
-}
-
-export async function expectPlatformData(page: Page, action: PlatformDataAction): Promise<void> {
-  await expectCall(page, "platform_data", { action });
-}
-
-export async function expectNoPlatformData(
-  page: Page,
-  type?: PlatformDataAction["type"],
-): Promise<void> {
-  const calls = await callsTo(page, "platform_data");
-  const actions = calls.map((args) => args.action as PlatformDataAction);
-  expect(type ? actions.filter((action) => action.type === type) : actions).toEqual([]);
 }

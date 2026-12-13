@@ -3,9 +3,8 @@ import { useRef, useState } from "react";
 
 import { ActionButton } from "@/components/ActionButton";
 import { PassphraseForm } from "@/components/settings/PassphraseForm";
-import type { PlatformDataOutcome } from "@/lib/bindings";
+import { commands, type PlatformDataOutcome } from "@/lib/bindings";
 import { classes } from "@/lib/classes";
-import { platformData } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 
 const ACTION_BAR = "flex flex-wrap items-center gap-x-3 gap-y-2";
@@ -32,19 +31,19 @@ const ACTIONS: Record<
   }
 > = {
   export: {
-    run: (platformId, passphrase) => platformData({ type: "export", platformId, passphrase }),
+    run: (platformId, passphrase) => commands.exportPlatformData(platformId, passphrase),
     whenDone: () => "Saved to the file.",
   },
   import: {
-    run: (platformId, passphrase) => platformData({ type: "import", platformId, passphrase }),
+    run: (platformId, passphrase) => commands.importPlatformData(platformId, passphrase),
     whenDone: (platformName) => `Imported. Open ${platformName} to use it.`,
   },
   reset: {
-    run: (platformId) => platformData({ type: "reset", platformId }),
+    run: (platformId) => commands.resetPlatformData(platformId),
     whenDone: (platformName) => `Reset. ${platformName} is signed out.`,
   },
   remove: {
-    run: (platformId) => platformData({ type: "remove", platformId }),
+    run: (platformId) => commands.removePlatform(platformId),
     whenDone: (platformName) => `${platformName} is removed.`,
   },
 };

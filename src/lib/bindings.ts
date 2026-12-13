@@ -8,10 +8,27 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	getState: (options?: InvokeOptions) => __TAURI_INVOKE<HubState>("get_state", undefined, options),
 	getIcons: (options?: InvokeOptions) => __TAURI_INVOKE<{ [key in string]: string }>("get_icons", undefined, options),
-	hubAction: (action: HubAction, options?: InvokeOptions) => __TAURI_INVOKE<void>("hub_action", { action }, options),
+	select: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("select", { id }, options),
+	navigate: (action: NavAction, options?: InvokeOptions) => __TAURI_INVOKE<void>("navigate", { action }, options),
+	answerResume: (accept: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("answer_resume", { accept }, options),
 	addPlatform: (home: string, id: string, options?: InvokeOptions) => __TAURI_INVOKE<AddPlatformOutcome>("add_platform", { home, id }, options),
-	platformData: (action: PlatformDataAction, options?: InvokeOptions) => __TAURI_INVOKE<PlatformDataOutcome | null>("platform_data", { action }, options),
+	renamePlatform: (platformId: string, name: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("rename_platform", { platformId, name }, options),
+	removePlatform: (platformId: string, options?: InvokeOptions) => __TAURI_INVOKE<PlatformDataOutcome | null>("remove_platform", { platformId }, options),
+	setPlatformOrder: (order: string[], options?: InvokeOptions) => __TAURI_INVOKE<void>("set_platform_order", { order }, options),
+	setPlatformShown: (platformId: string, shown: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_platform_shown", { platformId, shown }, options),
+	resetPlatformData: (platformId: string, options?: InvokeOptions) => __TAURI_INVOKE<PlatformDataOutcome | null>("reset_platform_data", { platformId }, options),
+	exportPlatformData: (platformId: string, passphrase: string, options?: InvokeOptions) => __TAURI_INVOKE<PlatformDataOutcome | null>("export_platform_data", { platformId, passphrase }, options),
+	importPlatformData: (platformId: string, passphrase: string, options?: InvokeOptions) => __TAURI_INVOKE<PlatformDataOutcome | null>("import_platform_data", { platformId, passphrase }, options),
+	checkForUpdates: (options?: InvokeOptions) => __TAURI_INVOKE<void>("check_for_updates", undefined, options),
+	downloadUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<void>("download_update", undefined, options),
+	restartToUpdate: (options?: InvokeOptions) => __TAURI_INVOKE<void>("restart_to_update", undefined, options),
+	setUpdateAutomatically: (automatically: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_update_automatically", { automatically }, options),
+	setResumeWhereLeftOff: (resumes: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_resume_where_left_off", { resumes }, options),
+	setSignOutOnQuit: (platformId: string, signsOut: boolean, options?: InvokeOptions) => __TAURI_INVOKE<void>("set_sign_out_on_quit", { platformId, signsOut }, options),
 	setLockVmux: (locked: boolean, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("set_lock_vmux", { locked }, options),
+	closeOverlay: (options?: InvokeOptions) => __TAURI_INVOKE<void>("close_overlay", undefined, options),
+	togglePictureInPicture: (options?: InvokeOptions) => __TAURI_INVOKE<void>("toggle_picture_in_picture", undefined, options),
+	routeChanged: (route: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("route_changed", { route }, options),
 };
 
 /** Events */
@@ -60,8 +77,6 @@ export const tauriEvents = {
 /* Types */
 export type AddPlatformOutcome = { status: "added"; platformId: string } | { status: "failed"; reason: string };
 
-export type HubAction = { type: "select"; id: string } | { type: "navigate"; action: NavAction } | { type: "answerResume"; accept: boolean } | { type: "renamePlatform"; platformId: string; name: string } | { type: "setPlatformOrder"; order: string[] } | { type: "setPlatformShown"; platformId: string; shown: boolean } | { type: "setResumeWhereLeftOff"; resumes: boolean } | { type: "setSignOutOnQuit"; platformId: string; signsOut: boolean } | { type: "setUpdateAutomatically"; automatically: boolean } | { type: "checkForUpdates" } | { type: "downloadUpdate" } | { type: "restartToUpdate" } | { type: "closeOverlay" } | { type: "togglePictureInPicture" } | { type: "routeChanged"; route: string };
-
 export type HubIconsEvent = { [key in string]: string };
 
 export type HubRouteEvent = string;
@@ -103,8 +118,6 @@ export type Platform = {
 	name: string,
 	home: string,
 };
-
-export type PlatformDataAction = { type: "remove"; platformId: string } | { type: "reset"; platformId: string } | { type: "export"; platformId: string; passphrase: string } | { type: "import"; platformId: string; passphrase: string };
 
 export type PlatformDataOutcome = { status: "done"; note?: string | null } | { status: "cancelled" } | { status: "failed"; reason: string };
 

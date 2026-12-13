@@ -1,5 +1,6 @@
 import { PromptBar } from "@/components/prompt/PromptBar";
-import { send } from "@/lib/hub";
+import { commands } from "@/lib/bindings";
+import { tell } from "@/lib/hub";
 import type { ShownPlatformUnlessTheHubDroppedIt } from "@/lib/platforms";
 
 type Props = {
@@ -13,8 +14,8 @@ export function ResumePrompt({ platform, pageLeftLastTime }: Props) {
       platform={platform}
       title="Go back to where you left off?"
       detail={pageLeftLastTime}
-      action={{ label: "Go back", run: () => send({ type: "answerResume", accept: true }) }}
-      onDismiss={() => send({ type: "answerResume", accept: false })}
+      action={{ label: "Go back", run: () => tell(commands.answerResume(true)) }}
+      onDismiss={() => tell(commands.answerResume(false))}
     />
   );
 }

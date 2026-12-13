@@ -2,7 +2,8 @@ import { ActionButton } from "@/components/ActionButton";
 import { Icon } from "@/components/Icon";
 import { NothingShown } from "@/components/NothingShown";
 import { useEveryPlatform, useShownPlatforms } from "@/hooks/useShownPlatforms";
-import { send } from "@/lib/hub";
+import { commands } from "@/lib/bindings";
+import { tell } from "@/lib/hub";
 import { ADD_PLATFORM_VIEW_ID } from "@/lib/overlay";
 
 const CONTENT = "flex max-w-[360px] flex-col items-center text-center text-muted";
@@ -29,7 +30,7 @@ export function NoPlatformOpen() {
       </p>
       <ActionButton
         className="text-text"
-        onClick={() => send({ type: "select", id: ADD_PLATFORM_VIEW_ID })}
+        onClick={() => tell(commands.select(ADD_PLATFORM_VIEW_ID))}
       >
         <Icon id="add" />
         Add platform

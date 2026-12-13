@@ -12,8 +12,8 @@ import {
   useHiddenPlatformIds,
   useSignOutOnQuitPlatformIds,
 } from "@/hooks/useShownPlatforms";
-import type { HubState } from "@/lib/bindings";
-import { send } from "@/lib/hub";
+import { commands, type HubState } from "@/lib/bindings";
+import { tell } from "@/lib/hub";
 import { ADD_PLATFORM_VIEW_ID } from "@/lib/overlay";
 
 const ROW_HEIGHT = 54;
@@ -44,7 +44,7 @@ export function PlatformsTab({ state }: Props) {
     const [moved] = order.splice(from, 1);
     if (moved === undefined) return;
     order.splice(to, 0, moved);
-    send({ type: "setPlatformOrder", order });
+    tell(commands.setPlatformOrder(order));
   };
 
   return (
@@ -61,7 +61,7 @@ export function PlatformsTab({ state }: Props) {
             <Switch
               on={state.resumesWhereLeftOff}
               label="Resume where you left off"
-              onChange={(resumes) => send({ type: "setResumeWhereLeftOff", resumes })}
+              onChange={(resumes) => tell(commands.setResumeWhereLeftOff(resumes))}
             />
           }
         />
@@ -69,10 +69,7 @@ export function PlatformsTab({ state }: Props) {
       <SettingsGroup
         title="Order, visibility and sign-in"
         action={
-          <ActionButton
-            look="plain"
-            onClick={() => send({ type: "select", id: ADD_PLATFORM_VIEW_ID })}
-          >
+          <ActionButton look="plain" onClick={() => tell(commands.select(ADD_PLATFORM_VIEW_ID))}>
             <Icon id="add" />
             Add platform
           </ActionButton>
@@ -105,12 +102,10 @@ export function PlatformsTab({ state }: Props) {
                   os={state.window.os}
                   expanded={expandedId === platform.id}
                   onToggle={() => setExpandedId(expandedId === platform.id ? null : platform.id)}
-                  onShownChange={(shown) =>
-                    send({ type: "setPlatformShown", platformId: platform.id, shown })
-                  }
+                  onShownChange={(shown) => tell(commands.setPlatformShown(platform.id, shown))}
                   signsOutOnQuit={signOutOnQuitIds.includes(platform.id)}
                   onSignsOutOnQuitChange={(signsOut) =>
-                    send({ type: "setSignOutOnQuit", platformId: platform.id, signsOut })
+                    tell(commands.setSignOutOnQuit(platform.id, signsOut))
                   }
                   onMoveUp={() => move(index, index - 1)}
                   onMoveDown={() => move(index, index + 1)}

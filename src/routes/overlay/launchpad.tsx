@@ -15,7 +15,8 @@ import { NothingShown } from "@/components/NothingShown";
 import { Overlay, useOverlay } from "@/components/Overlay";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { useEveryPlatform, useShownPlatforms } from "@/hooks/useShownPlatforms";
-import { send } from "@/lib/hub";
+import { commands } from "@/lib/bindings";
+import { tell } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 
 export const Route = createFileRoute("/overlay/launchpad")({ component: Launchpad });
@@ -68,7 +69,7 @@ function Launchpad() {
     if (open) input.current?.focus();
   }, [open]);
 
-  const launch = (platform: ShownPlatform): void => send({ type: "select", id: platform.id });
+  const launch = (platform: ShownPlatform): void => tell(commands.select(platform.id));
 
   const navigateWithKeys = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.nativeEvent.isComposing) return;

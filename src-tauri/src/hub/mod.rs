@@ -81,53 +81,6 @@ pub enum NavAction {
     Home,
 }
 
-#[derive(Deserialize, Type, Clone, Debug, PartialEq, Eq)]
-#[serde(
-    tag = "type",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
-pub enum HubAction {
-    Select {
-        id: String,
-    },
-    Navigate {
-        action: NavAction,
-    },
-    AnswerResume {
-        accept: bool,
-    },
-    RenamePlatform {
-        platform_id: String,
-        name: String,
-    },
-    SetPlatformOrder {
-        order: Vec<String>,
-    },
-    SetPlatformShown {
-        platform_id: String,
-        shown: bool,
-    },
-    SetResumeWhereLeftOff {
-        resumes: bool,
-    },
-    SetSignOutOnQuit {
-        platform_id: String,
-        signs_out: bool,
-    },
-    SetUpdateAutomatically {
-        automatically: bool,
-    },
-    CheckForUpdates,
-    DownloadUpdate,
-    RestartToUpdate,
-    CloseOverlay,
-    TogglePictureInPicture,
-    RouteChanged {
-        route: String,
-    },
-}
-
 #[derive(Serialize, Type, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ResumePrompt {
@@ -322,37 +275,6 @@ impl Hub {
             .cloned();
         if let Some(next) = next {
             self.show(&next, None);
-        }
-    }
-
-    pub fn handle(&mut self, action: HubAction) {
-        match action {
-            HubAction::Select { id } => self.show(&id, None),
-            HubAction::Navigate { action } => self.navigate(action),
-            HubAction::AnswerResume { accept } => self.answer_resume(accept),
-            HubAction::RenamePlatform { platform_id, name } => {
-                self.rename_platform(&platform_id, &name);
-            }
-            HubAction::SetPlatformOrder { order } => self.set_platform_order(&order),
-            HubAction::SetPlatformShown { platform_id, shown } => {
-                self.set_platform_shown(&platform_id, shown);
-            }
-            HubAction::SetResumeWhereLeftOff { resumes } => {
-                self.set_resume_where_left_off(resumes);
-            }
-            HubAction::SetSignOutOnQuit {
-                platform_id,
-                signs_out,
-            } => self.set_sign_out_on_quit(&platform_id, signs_out),
-            HubAction::SetUpdateAutomatically { automatically } => {
-                self.set_update_automatically(automatically);
-            }
-            HubAction::CheckForUpdates => self.check_for_updates(),
-            HubAction::DownloadUpdate => self.download_update(),
-            HubAction::RestartToUpdate => self.restart_to_update(),
-            HubAction::CloseOverlay => self.close_overlay(),
-            HubAction::TogglePictureInPicture => self.toggle_picture_in_picture(),
-            HubAction::RouteChanged { route } => self.overlay_route_changed(route),
         }
     }
 

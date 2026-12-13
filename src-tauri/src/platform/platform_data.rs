@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -18,29 +18,6 @@ use crate::platform::{Platform, homes_on_the_same_site, is_web_address, site_hos
 use crate::storage::profile::Profile;
 
 const FILE_EXTENSION: &str = "vmux";
-
-#[derive(Deserialize, Type, Clone, Debug, PartialEq, Eq)]
-#[serde(
-    tag = "type",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
-pub enum PlatformDataAction {
-    Remove {
-        platform_id: String,
-    },
-    Reset {
-        platform_id: String,
-    },
-    Export {
-        platform_id: String,
-        passphrase: String,
-    },
-    Import {
-        platform_id: String,
-        passphrase: String,
-    },
-}
 
 #[derive(Serialize, Type, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "status", rename_all = "camelCase")]
@@ -133,21 +110,6 @@ async fn wipe(app: &AppHandle, platform: &Platform) -> Result<(), String> {
     platform_pages::wipe(app, &app.state::<Profile>(), &platform.id).await?;
     let id = platform.id.clone();
     ask_the_hub(app, move |hub| hub.remember_last_page(&id, None)).await
-}
-
-pub async fn run(app: &AppHandle, action: PlatformDataAction) -> Option<PlatformDataOutcome> {
-    match action {
-        PlatformDataAction::Remove { platform_id } => remove(app, platform_id).await,
-        PlatformDataAction::Reset { platform_id } => reset(app, platform_id).await,
-        PlatformDataAction::Export {
-            platform_id,
-            passphrase,
-        } => export(app, platform_id, Zeroizing::new(passphrase)).await,
-        PlatformDataAction::Import {
-            platform_id,
-            passphrase,
-        } => import(app, platform_id, Zeroizing::new(passphrase)).await,
-    }
 }
 
 pub async fn remove(app: &AppHandle, id: String) -> Option<PlatformDataOutcome> {

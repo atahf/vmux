@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { expectAction, expectNoAction, NETFLIX, openHub, TWITCH, YOUTUBE } from "./hub";
+import { expectCall, expectNoCall, NETFLIX, openHub, TWITCH, YOUTUBE } from "./hub";
 
 const search = (page: Page) => page.getByRole("combobox", { name: "Search platforms" });
 const results = (page: Page) =>
@@ -43,7 +43,7 @@ test("opens the first match with Enter", async ({ page }) => {
   await openHub(page, "/overlay/launchpad");
   await search(page).fill("you");
   await search(page).press("Enter");
-  await expectAction(page, { type: "select", id: YOUTUBE.id });
+  await expectCall(page, "select", { id: YOUTUBE.id });
 });
 
 test("moves the highlight with the arrow keys", async ({ page }) => {
@@ -54,13 +54,13 @@ test("moves the highlight with the arrow keys", async ({ page }) => {
   await search(page).press("ArrowLeft");
   await expect(results(page).nth(1)).toHaveAttribute("aria-selected", "true");
   await search(page).press("Enter");
-  await expectAction(page, { type: "select", id: YOUTUBE.id });
+  await expectCall(page, "select", { id: YOUTUBE.id });
 });
 
 test("opens a platform when it is clicked", async ({ page }) => {
   await openHub(page, "/overlay/launchpad");
   await results(page).filter({ hasText: "Twitch" }).click();
-  await expectAction(page, { type: "select", id: TWITCH.id });
+  await expectCall(page, "select", { id: TWITCH.id });
 });
 
 test("clears the search with Escape before closing", async ({ page }) => {
@@ -69,15 +69,15 @@ test("clears the search with Escape before closing", async ({ page }) => {
   await search(page).press("Escape");
   await expect(search(page)).toHaveValue("");
   await expect(results(page)).toHaveCount(3);
-  await expectNoAction(page, "closeOverlay");
+  await expectNoCall(page, "close_overlay");
   await search(page).press("Escape");
-  await expectAction(page, { type: "closeOverlay" });
+  await expectCall(page, "close_overlay");
 });
 
 test("closes with its close button", async ({ page }) => {
   await openHub(page, "/overlay/launchpad");
   await page.getByRole("button", { name: "Close launchpad" }).click();
-  await expectAction(page, { type: "closeOverlay" });
+  await expectCall(page, "close_overlay");
 });
 
 test("explains an empty Launchpad when there are no platforms", async ({ page }) => {
@@ -91,5 +91,5 @@ test("points to Settings when every platform is hidden", async ({ page }) => {
   });
   await expect(page.getByText("Every platform is hidden.")).toBeVisible();
   await page.getByRole("button", { name: "Manage platforms in Settings" }).click();
-  await expectAction(page, { type: "select", id: "settings" });
+  await expectCall(page, "select", { id: "settings" });
 });

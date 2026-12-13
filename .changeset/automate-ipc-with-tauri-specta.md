@@ -2,4 +2,4 @@
 "vmux": patch
 ---
 
-Simplified vmux's internal IPC between the Rust core and UI using generated `tauri-specta` TypeScript bindings and consolidated hub actions.
+Generated vmux's TypeScript IPC types, commands, and events directly from the Rust core using `tauri-specta`, replacing the hand-maintained IPC bridge.
