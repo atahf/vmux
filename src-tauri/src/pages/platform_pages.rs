@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -32,6 +32,7 @@ const LOGIN_POPUP_HEIGHT: f64 = 720.0;
 const SCRIPT_TELLING_THE_HUB_WHAT_THE_PAGE_DOES: &str = include_str!("platform_page.js");
 
 static POPUPS_OPENED: AtomicU32 = AtomicU32::new(0);
+static DATA_PAGES_OPENED: AtomicU64 = AtomicU64::new(0);
 
 pub enum News {
     Loading(String),
@@ -216,6 +217,21 @@ pub fn navigate(page: &Webview, url: &str) {
     }
 }
 
+fn data_page_label(platform_id: &str) -> String {
+    format!(
+        "{DATA_LABEL_PREFIX}{platform_id}-{}",
+        DATA_PAGES_OPENED.fetch_add(1, Ordering::Relaxed)
+    )
+}
+
+struct TemporaryPage(Webview);
+
+impl Drop for TemporaryPage {
+    fn drop(&mut self) {
+        let _ = self.0.close();
+    }
+}
+
 async fn with_a_page_on_the_data_of<T>(
     app: &AppHandle,
     profile: &Profile,
@@ -223,24 +239,23 @@ async fn with_a_page_on_the_data_of<T>(
     work: impl AsyncFnOnce(&Webview) -> Result<T, String>,
 ) -> Result<T, String> {
     let blank = WebviewUrl::External("about:blank".parse().map_err(|_| "about:blank")?);
-    let builder = in_the_platforms_own_data(
-        WebviewBuilder::new(format!("{DATA_LABEL_PREFIX}{id}"), blank),
-        profile,
-        id,
-    );
+    let builder =
+        in_the_platforms_own_data(WebviewBuilder::new(data_page_label(id), blank), profile, id);
     let window = app
         .get_window(MAIN_WINDOW)
         .ok_or_else(|| "the vmux window is closed".to_string())?;
-    let page = window
-        .add_child(
-            builder,
-            LogicalPosition::new(0.0, 0.0),
-            LogicalSize::new(1.0, 1.0),
-        )
-        .map_err(|error| error.to_string())?;
-    let _ = page.hide();
-    let outcome = work(&page).await;
-    let _ = page.close();
+    let page = TemporaryPage(
+        window
+            .add_child(
+                builder,
+                LogicalPosition::new(0.0, 0.0),
+                LogicalSize::new(1.0, 1.0),
+            )
+            .map_err(|error| error.to_string())?,
+    );
+    let _ = page.0.hide();
+    let outcome = work(&page.0).await;
+    drop(page);
     outcome
 }
 
@@ -496,6 +511,16 @@ mod tests {
         assert_eq!(id_of(&label_of("netflix-work")), Some("netflix-work"));
         assert_eq!(id_of("platform-../hub"), None);
         assert_eq!(id_of("chrome"), None);
+    }
+
+    #[test]
+    fn gives_each_hidden_data_page_its_own_label() {
+        let first = data_page_label("alpha");
+        let second = data_page_label("alpha");
+        assert_ne!(first, second);
+        assert!(first.starts_with("data-alpha-"));
+        assert!(second.starts_with("data-alpha-"));
+        assert_eq!(id_of(&first), None);
     }
 
     #[test]
