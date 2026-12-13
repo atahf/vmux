@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 pub const SIDEBAR_WIDTH: f64 = 64.0;
-const SIDEBAR_TILE_SIZE: f64 = 44.0;
-const SIDEBAR_TILE_CORNER_RADIUS: f64 = 14.0;
+pub const SIDEBAR_TILE_SIZE: f64 = 44.0;
+pub const SIDEBAR_TILE_CORNER_RADIUS: f64 = 14.0;
 pub const EDGE_GAP: f64 = (SIDEBAR_WIDTH - SIDEBAR_TILE_SIZE) / 2.0;
 const PROMPT_WIDTH: f64 = 480.0;
 const PROMPT_MIN_WIDTH: f64 = 280.0;

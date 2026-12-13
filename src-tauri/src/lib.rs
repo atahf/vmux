@@ -15,6 +15,7 @@ use tauri::{AppHandle, Manager, RunEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_specta::{Builder as IpcBuilder, collect_commands, collect_events};
 
+use crate::hub::layout;
 use crate::hub::runner::{self, HubCell, on_the_hub};
 use crate::hub::{HubIconsEvent, HubRouteEvent, HubStateEvent, commands, taskbar};
 use crate::pages::{hub_pages, netlog, platform_pages};
@@ -49,6 +50,18 @@ fn ipc_builder() -> IpcBuilder<tauri::Wry> {
             commands::route_changed,
         ])
         .events(collect_events![HubStateEvent, HubIconsEvent, HubRouteEvent])
+        .constant("SIDEBAR_WIDTH", layout::SIDEBAR_WIDTH)
+        .constant("SIDEBAR_TILE_SIZE", layout::SIDEBAR_TILE_SIZE)
+        .constant(
+            "SIDEBAR_TILE_CORNER_RADIUS",
+            layout::SIDEBAR_TILE_CORNER_RADIUS,
+        )
+        .constant("EDGE_GAP", layout::EDGE_GAP)
+        .constant(
+            "LAST_POSITION_WITH_A_SHORTCUT",
+            shortcuts::LAST_POSITION_WITH_A_SHORTCUT,
+        )
+        .constant("SHORTCUTS", shortcuts::shortcuts_by_os())
 }
 
 #[cfg(any(debug_assertions, test))]

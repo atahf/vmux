@@ -1,30 +1,9 @@
-import type { Os } from "@/lib/bindings.gen";
+import { LAST_POSITION_WITH_A_SHORTCUT, type Os, SHORTCUTS } from "@/lib/bindings.gen";
 
 export type Accelerator = string;
 
-const LAST_POSITION_WITH_A_SHORTCUT = 9;
-
-const OS_SPECIFIC: Record<
-  Os,
-  { back: Accelerator; forward: Accelerator; fullscreen: Accelerator; devTools: Accelerator }
-> = {
-  mac: { back: "Cmd+[", forward: "Cmd+]", fullscreen: "Ctrl+Cmd+F", devTools: "Cmd+Alt+I" },
-  windows: { back: "Alt+Left", forward: "Alt+Right", fullscreen: "F11", devTools: "F12" },
-};
-
 export function shortcutsFor(os: Os) {
-  return {
-    addPlatform: "CmdOrCtrl+T",
-    launchpad: "CmdOrCtrl+L",
-    platformBelow: "Ctrl+Tab",
-    platformAbove: "Ctrl+Shift+Tab",
-    settings: "CmdOrCtrl+,",
-    reload: "CmdOrCtrl+R",
-    home: "CmdOrCtrl+Shift+H",
-    pictureInPicture: "CmdOrCtrl+Shift+P",
-    quit: "CmdOrCtrl+Q",
-    ...OS_SPECIFIC[os],
-  };
+  return SHORTCUTS[os];
 }
 
 export function platformShortcut(position: number): Accelerator | undefined {
