@@ -1,4 +1,5 @@
-import type { HubState, PlatformIcons } from "@/lib/ipc";
+import type { HubState } from "@/lib/bindings.gen";
+import type { PlatformIcons } from "@/lib/hub";
 
 export type HubPage = "chrome" | "overlay" | "prompt";
 
@@ -26,7 +27,6 @@ declare global {
   interface Window {
     fakeTauri: FakeTauri;
     __TAURI_INTERNALS__: unknown;
-    __TAURI_EVENT_PLUGIN_INTERNALS__: unknown;
   }
 }
 

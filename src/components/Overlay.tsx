@@ -2,7 +2,9 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 
 import { WindowButtons } from "@/components/chrome/WindowButtons";
 import { useHubState } from "@/hooks/useHubState";
+import { commands } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
+import { tell } from "@/lib/hub";
 
 const CLOSE_ANIMATION_MS = 150;
 
@@ -26,7 +28,7 @@ export function useOverlay({
   const close = (): void => {
     if (closing) return;
     setClosing(true);
-    setTimeout(() => window.hub.closeOverlay(), CLOSE_ANIMATION_MS);
+    setTimeout(() => tell(commands.closeOverlay()), CLOSE_ANIMATION_MS);
   };
 
   return { open: !closing && paintedClosedOnce, underAModal, close };

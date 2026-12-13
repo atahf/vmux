@@ -2,7 +2,9 @@ import { type CSSProperties, useState } from "react";
 
 import { TILE } from "@/components/sidebar/tiles";
 import type { TileDragProps } from "@/hooks/useDragToReorder";
+import { commands } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
+import { tell } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 
 const MARKER =
@@ -34,7 +36,7 @@ export function PlatformTile({
       aria-label={platform.distinctName}
       aria-current={current}
       style={{ "--accent": platform.color } as CSSProperties}
-      onClick={() => window.hub.select(platform.id)}
+      onClick={() => tell(commands.select(platform.id))}
       {...dragProps}
     >
       {icon ? (

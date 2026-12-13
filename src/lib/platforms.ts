@@ -1,4 +1,4 @@
-import type { PlatformIcons } from "@/lib/ipc";
+import type { PlatformIcons } from "@/lib/hub";
 import { distinctPlatformName, type Platform, platformInitial, siteAccent } from "@/lib/platform";
 
 export type ShownPlatform = Platform & {

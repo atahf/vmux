@@ -1,4 +1,4 @@
-import type { Os } from "@/lib/ipc";
+import type { Os } from "@/lib/bindings.gen";
 
 export type Accelerator = string;
 

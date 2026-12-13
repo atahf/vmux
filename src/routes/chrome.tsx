@@ -30,7 +30,7 @@ function Chrome() {
       <div className="col-1 row-2 min-h-0">
         <Sidebar />
       </div>
-      {state.activeId === null && (
+      {!state.activeId && (
         <main className="col-2 row-2 my-(--edge-gap) mr-(--edge-gap) grid min-h-0 min-w-0 place-items-center rounded-(--content-corner-radius) bg-panel p-6">
           <NoPlatformOpen />
         </main>

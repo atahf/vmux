@@ -9,7 +9,7 @@ import { PlatformsTab } from "@/components/settings/PlatformsTab";
 import { ShortcutsTab } from "@/components/settings/ShortcutsTab";
 import { useHubState } from "@/hooks/useHubState";
 import { SettingsScrollerContext } from "@/hooks/useSettingsScroller";
-import type { HubState } from "@/lib/ipc";
+import type { HubState } from "@/lib/bindings.gen";
 import { isSettingsTab, type SettingsTab } from "@/lib/settings-tabs";
 
 type SettingsSearch = { tab?: SettingsTab };

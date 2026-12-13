@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use regex::Regex;
 use serde::Serialize;
+use specta::Type;
 
 pub const BETWEEN_CHECKS_IN_THE_BACKGROUND: Duration = Duration::from_secs(6 * 60 * 60);
 const LONGEST_REASON_SHOWN: usize = 160;
@@ -16,7 +17,7 @@ static COULD_NOT_REACH_THE_SERVER: LazyLock<Regex> = LazyLock::new(|| {
 static NO_UPDATE_FILE_ON_THE_RELEASE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)valid release JSON|404").expect("a valid pattern"));
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum UpdateProgress {
     Unavailable,
@@ -29,7 +30,7 @@ pub enum UpdateProgress {
     Failed { reason: String },
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq, Eq)]
 pub struct UpdateState {
     #[serde(flatten)]
     pub progress: UpdateProgress,

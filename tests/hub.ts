@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
-import type { HubState, PlatformIcons } from "@/lib/ipc";
+import type { HubState } from "@/lib/bindings.gen";
+import type { PlatformIcons } from "@/lib/hub";
 import type { Platform } from "@/lib/platform";
 
 import { type HubPage, installFakeTauri } from "./fake-tauri";

@@ -15,7 +15,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, EventTarget, Manager, Webview, WindowEvent};
+use specta::Type;
+use tauri::{AppHandle, EventTarget, Manager, Webview, WindowEvent};
+use tauri_specta::Event as _;
 
 use crate::hub::layout::{Layout, LayoutInput, Rectangle, compute_layout};
 use crate::hub::overlay_route::overlay_route;
@@ -50,14 +52,11 @@ const STATE_FILE: &str = "hub-state.sealed";
 const FAVICON_FILE: &str = "favicon-cache.sealed";
 const SAVE_AFTER: Duration = Duration::from_millis(500);
 const QUITTING_WAITS_FOR_THE_CLEAN_UP_AT_MOST: Duration = Duration::from_secs(4);
-const STATE_EVENT: &str = "hub:state";
-const ICONS_EVENT: &str = "hub:icons";
-const ROUTE_EVENT: &str = "hub:route";
 const NO_LONGER_PLAYING: bool = false;
-const OS: &str = if cfg!(target_os = "macos") {
-    "mac"
+const OS: Os = if cfg!(target_os = "macos") {
+    Os::Mac
 } else {
-    "windows"
+    Os::Windows
 };
 
 fn now() -> u64 {
@@ -66,7 +65,14 @@ fn now() -> u64 {
         .map_or(0, |since| since.as_millis() as u64)
 }
 
-#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Type, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Os {
+    Mac,
+    Windows,
+}
+
+#[derive(Deserialize, Type, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum NavAction {
     Back,
@@ -75,23 +81,23 @@ pub enum NavAction {
     Home,
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ResumePrompt {
     platform_id: String,
     label: String,
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowFacts {
-    os: &'static str,
+    os: Os,
     focused: bool,
     maximized: bool,
-    titlebar_height: f64,
+    titlebar_height: u32,
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct HubState {
     active_id: Option<String>,
@@ -112,7 +118,7 @@ pub struct HubState {
     window: WindowFacts,
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq, Eq)]
 #[serde(
     tag = "status",
     rename_all = "camelCase",
@@ -122,6 +128,18 @@ pub enum AddPlatformOutcome {
     Added { platform_id: String },
     Failed { reason: String },
 }
+
+#[derive(Serialize, Type, tauri_specta::Event, Clone, Debug)]
+#[tauri_specta(event_name = "hub:state")]
+pub struct HubStateEvent(pub HubState);
+
+#[derive(Serialize, Type, tauri_specta::Event, Clone, Debug)]
+#[tauri_specta(event_name = "hub:icons")]
+pub struct HubIconsEvent(pub BTreeMap<String, String>);
+
+#[derive(Serialize, Type, tauri_specta::Event, Clone, Debug)]
+#[tauri_specta(event_name = "hub:route")]
+pub struct HubRouteEvent(pub String);
 
 struct PlatformPage {
     webview: Webview,
@@ -608,16 +626,16 @@ impl Hub {
                 focused: self.window.is_focused(),
                 maximized: self.window.is_maximized(),
                 titlebar_height: if self.window.is_fullscreen() {
-                    0.0
+                    0
                 } else {
-                    TITLEBAR_HEIGHT
+                    TITLEBAR_HEIGHT as u32
                 },
             },
         }
     }
 
     pub fn push_state(&mut self) {
-        let state = self.snapshot();
+        let state = HubStateEvent(self.snapshot());
         let as_sent = serde_json::to_string(&state).unwrap_or_default();
         for page in self.shown_hub_pages() {
             self.tell_unless_it_already_knows(page, &state, &as_sent);
@@ -636,13 +654,16 @@ impl Hub {
         self.window.set_title(&title);
     }
 
-    fn tell_unless_it_already_knows(&mut self, page: HubPage, state: &HubState, as_sent: &str) {
+    fn tell_unless_it_already_knows(
+        &mut self,
+        page: HubPage,
+        state: &HubStateEvent,
+        as_sent: &str,
+    ) {
         if self.state_last_sent_to.get(&page).map(String::as_str) == Some(as_sent) {
             return;
         }
-        let _ = self
-            .app
-            .emit_to(EventTarget::webview(page.label()), STATE_EVENT, state);
+        let _ = state.emit_to(&self.app, EventTarget::webview(page.label()));
         self.state_last_sent_to.insert(page, as_sent.to_string());
     }
 
@@ -651,11 +672,9 @@ impl Hub {
     }
 
     fn push_icons(&self) {
-        let icons = self.icons();
+        let icons = HubIconsEvent(self.icons());
         for page in HubPage::EVERY {
-            let _ = self
-                .app
-                .emit_to(EventTarget::webview(page.label()), ICONS_EVENT, &icons);
+            let _ = icons.emit_to(&self.app, EventTarget::webview(page.label()));
         }
     }
 
@@ -1217,7 +1236,7 @@ impl Hub {
         self.overlay_shown = false;
         hub_pages::show(&self.overlay, false);
         self.route_overlay();
-        let closed = self.snapshot();
+        let closed = HubStateEvent(self.snapshot());
         let as_sent = serde_json::to_string(&closed).unwrap_or_default();
         self.tell_unless_it_already_knows(HubPage::Overlay, &closed, &as_sent);
     }
@@ -1232,11 +1251,8 @@ impl Hub {
             return;
         }
         self.overlay_route_now.clone_from(&route);
-        let _ = self.app.emit_to(
-            EventTarget::webview(HubPage::Overlay.label()),
-            ROUTE_EVENT,
-            route,
-        );
+        let _ =
+            HubRouteEvent(route).emit_to(&self.app, EventTarget::webview(HubPage::Overlay.label()));
     }
 
     fn has_something_to_prompt(&self) -> bool {

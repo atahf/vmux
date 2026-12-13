@@ -7,14 +7,11 @@ import { VirtualList } from "@/components/VirtualList";
 import { useDragToReorder } from "@/hooks/useDragToReorder";
 import { useHubState } from "@/hooks/useHubState";
 import { useShownPlatforms } from "@/hooks/useShownPlatforms";
+import { commands, type NavAction } from "@/lib/bindings.gen";
 import { SIDEBAR_TILE_SIZE } from "@/lib/chrome-size";
 import { classes } from "@/lib/classes";
-import {
-  ADD_PLATFORM_VIEW_ID,
-  LAUNCHPAD_VIEW_ID,
-  type NavAction,
-  SETTINGS_VIEW_ID,
-} from "@/lib/ipc";
+import { tell } from "@/lib/hub";
+import { ADD_PLATFORM_VIEW_ID, LAUNCHPAD_VIEW_ID, SETTINGS_VIEW_ID } from "@/lib/overlay";
 import { shortcutsFor, shortcutText } from "@/lib/shortcuts";
 
 const TILE_GAP = 8;
@@ -81,7 +78,7 @@ export function Sidebar() {
             title={withShortcut("Add platform", shortcuts.addPlatform)}
             aria-label="Add platform"
             aria-current={state.overlay === ADD_PLATFORM_VIEW_ID}
-            onClick={() => window.hub.select(ADD_PLATFORM_VIEW_ID)}
+            onClick={() => tell(commands.select(ADD_PLATFORM_VIEW_ID))}
           >
             <Icon id="add" className="[--icon-size:20px]" />
           </button>
@@ -96,7 +93,7 @@ export function Sidebar() {
             title={label}
             aria-label={label}
             disabled={unavailable[action]}
-            onClick={() => window.hub.navigate(action)}
+            onClick={() => tell(commands.navigate(action))}
           >
             <Icon id={icon} />
           </button>
@@ -106,9 +103,9 @@ export function Sidebar() {
           className={CONTROL}
           title={withShortcut("Picture in picture", shortcuts.pictureInPicture)}
           aria-label="Picture in picture"
-          aria-current={state.pictureInPictureId !== null}
-          disabled={state.pictureInPictureId === null && !state.activePlatformShowsAVideo}
-          onClick={() => window.hub.togglePictureInPicture()}
+          aria-current={Boolean(state.pictureInPictureId)}
+          disabled={!state.pictureInPictureId && !state.activePlatformShowsAVideo}
+          onClick={() => tell(commands.togglePictureInPicture())}
         >
           <Icon id="picture-in-picture" />
         </button>
@@ -118,7 +115,7 @@ export function Sidebar() {
           title={withShortcut("Launchpad", shortcuts.launchpad)}
           aria-label="Launchpad"
           aria-current={state.overlay === LAUNCHPAD_VIEW_ID}
-          onClick={() => window.hub.select(LAUNCHPAD_VIEW_ID)}
+          onClick={() => tell(commands.select(LAUNCHPAD_VIEW_ID))}
         >
           <Icon id="grid" />
         </button>
@@ -128,7 +125,7 @@ export function Sidebar() {
           title={withShortcut("Settings", shortcuts.settings)}
           aria-label="Settings"
           aria-current={state.overlay === SETTINGS_VIEW_ID}
-          onClick={() => window.hub.select(SETTINGS_VIEW_ID)}
+          onClick={() => tell(commands.select(SETTINGS_VIEW_ID))}
         >
           <Icon id="settings" />
         </button>

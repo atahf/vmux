@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use serde::Serialize;
 use serde_json::Value;
+use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tokio::sync::oneshot;
@@ -18,7 +19,7 @@ use crate::storage::profile::Profile;
 
 const FILE_EXTENSION: &str = "vmux";
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq, Eq)]
 #[serde(tag = "status", rename_all = "camelCase")]
 pub enum PlatformDataOutcome {
     Done {

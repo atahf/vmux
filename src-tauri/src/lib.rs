@@ -6,29 +6,24 @@ mod storage;
 mod updates;
 mod web;
 
+#[cfg(any(debug_assertions, test))]
+use std::path::{Path, PathBuf};
+
+#[cfg(any(debug_assertions, test))]
+use specta_typescript::Typescript;
 use tauri::{AppHandle, Manager, RunEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_specta::{Builder as IpcBuilder, collect_commands, collect_events};
 
 use crate::hub::runner::{self, HubCell, on_the_hub};
-use crate::hub::{commands, taskbar};
+use crate::hub::{HubIconsEvent, HubRouteEvent, HubStateEvent, commands, taskbar};
 use crate::pages::{hub_pages, netlog, platform_pages};
 use crate::storage::profile::{NotOpened, Profile, Start};
 
-pub fn run() {
-    netlog::log_the_network_if_asked();
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            on_the_hub(app, |hub| hub.focus());
-        }))
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
-            taskbar::group_vmux_windows_as(&app.config().identifier);
-            app.manage(HubCell::on_this_thread());
-            open_vmux(app.handle(), Start::AsSaved);
-            Ok(())
-        })
-        .invoke_handler(tauri::generate_handler![
+fn ipc_builder() -> IpcBuilder<tauri::Wry> {
+    IpcBuilder::<tauri::Wry>::new()
+        .disable_serde_phases()
+        .commands(collect_commands![
             commands::get_state,
             commands::get_icons,
             commands::select,
@@ -52,8 +47,49 @@ pub fn run() {
             commands::close_overlay,
             commands::toggle_picture_in_picture,
             commands::route_changed,
-            platform_pages::platform_page_said,
         ])
+        .events(collect_events![HubStateEvent, HubIconsEvent, HubRouteEvent])
+}
+
+#[cfg(any(debug_assertions, test))]
+fn bindings_path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/bindings.gen.ts")
+}
+
+pub fn run() {
+    netlog::log_the_network_if_asked();
+    let ipc = ipc_builder();
+    #[cfg(debug_assertions)]
+    {
+        let bindings = bindings_path();
+        if bindings.parent().is_some_and(Path::exists) {
+            ipc.export(Typescript::default(), &bindings)
+                .expect("vmux could not write TypeScript bindings");
+        }
+    }
+    let hub_commands = ipc.invoke_handler();
+    let platform_commands = for_wry(tauri::generate_handler![platform_pages::platform_page_said]);
+
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            on_the_hub(app, |hub| hub.focus());
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init())
+        .setup(move |app| {
+            ipc.mount_events(app)?;
+            taskbar::group_vmux_windows_as(&app.config().identifier);
+            app.manage(HubCell::on_this_thread());
+            open_vmux(app.handle(), Start::AsSaved);
+            Ok(())
+        })
+        .invoke_handler(move |invoke| {
+            if invoke.message.command() == "platform_page_said" {
+                platform_commands(invoke)
+            } else {
+                hub_commands(invoke)
+            }
+        })
         .build(tauri::generate_context!())
         .expect("vmux could not start")
         .run(|app, event| {
@@ -63,6 +99,13 @@ pub fn run() {
                 profile.close_after_vmux_exits();
             }
         });
+}
+
+fn for_wry<F>(handler: F) -> F
+where
+    F: Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static,
+{
+    handler
 }
 
 fn open_vmux(app: &AppHandle, start: Start) {
@@ -132,14 +175,15 @@ fn explain_and_quit(app: &AppHandle, reason: String) {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+    use std::fs;
 
     use serde_json::Value;
+    use specta_typescript::Typescript;
 
-    fn commands_handled() -> BTreeSet<String> {
-        let source = include_str!("lib.rs");
-        let (_, handler) = source
-            .split_once("generate_handler![")
-            .expect("vmux registers its commands");
+    use super::{bindings_path, ipc_builder};
+
+    fn commands_in(source: &str, marker: &str) -> BTreeSet<String> {
+        let (_, handler) = source.split_once(marker).expect("command list starts");
         let (listed, _) = handler.split_once(']').expect("the list ends");
         listed
             .split(',')
@@ -147,6 +191,13 @@ mod tests {
             .filter(|name| !name.is_empty())
             .map(str::to_string)
             .collect()
+    }
+
+    fn commands_handled() -> BTreeSet<String> {
+        let source = include_str!("lib.rs");
+        let mut commands = commands_in(source, "collect_commands![");
+        commands.extend(commands_in(source, "generate_handler!["));
+        commands
     }
 
     fn commands_the_pages_may_call() -> BTreeSet<String> {
@@ -209,5 +260,28 @@ mod tests {
                     .is_some_and(|webviews| !webviews.is_empty())
             );
         }
+    }
+
+    #[test]
+    fn typescript_bindings_are_up_to_date() {
+        let target = bindings_path();
+        if std::env::var_os("UPDATE_BINDINGS").is_some() {
+            ipc_builder()
+                .export(Typescript::default(), &target)
+                .expect("write TypeScript bindings");
+            return;
+        }
+        let generated_file =
+            std::env::temp_dir().join(format!("vmux-bindings-test-{}.ts", std::process::id()));
+        ipc_builder()
+            .export(Typescript::default(), &generated_file)
+            .expect("export TypeScript bindings");
+        let expected = fs::read_to_string(&generated_file).expect("read generated bindings");
+        let _ = fs::remove_file(&generated_file);
+        let actual = fs::read_to_string(&target).unwrap_or_default();
+        assert_eq!(
+            actual, expected,
+            "src/lib/bindings.gen.ts is out of date; run `bun run bindings` to regenerate it"
+        );
     }
 }

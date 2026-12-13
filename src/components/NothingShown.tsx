@@ -1,6 +1,8 @@
 import { ActionButton } from "@/components/ActionButton";
 import { Icon } from "@/components/Icon";
-import { SETTINGS_VIEW_ID } from "@/lib/ipc";
+import { commands } from "@/lib/bindings.gen";
+import { tell } from "@/lib/hub";
+import { SETTINGS_VIEW_ID } from "@/lib/overlay";
 
 type Props = {
   message: string;
@@ -13,7 +15,7 @@ export function NothingShown({ message, className }: Props) {
       <p className="mb-3.5">{message}</p>
       <ActionButton
         className="mx-auto text-text"
-        onClick={() => window.hub.select(SETTINGS_VIEW_ID)}
+        onClick={() => tell(commands.select(SETTINGS_VIEW_ID))}
       >
         <Icon id="settings" />
         Manage platforms in Settings

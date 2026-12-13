@@ -12,7 +12,9 @@ import {
   useHiddenPlatformIds,
   useSignOutOnQuitPlatformIds,
 } from "@/hooks/useShownPlatforms";
-import { ADD_PLATFORM_VIEW_ID, type HubState } from "@/lib/ipc";
+import { commands, type HubState } from "@/lib/bindings.gen";
+import { tell } from "@/lib/hub";
+import { ADD_PLATFORM_VIEW_ID } from "@/lib/overlay";
 
 const ROW_HEIGHT = 54;
 const ROW_GAP = 8;
@@ -42,7 +44,7 @@ export function PlatformsTab({ state }: Props) {
     const [moved] = order.splice(from, 1);
     if (moved === undefined) return;
     order.splice(to, 0, moved);
-    window.hub.setPlatformOrder(order);
+    tell(commands.setPlatformOrder(order));
   };
 
   return (
@@ -59,7 +61,7 @@ export function PlatformsTab({ state }: Props) {
             <Switch
               on={state.resumesWhereLeftOff}
               label="Resume where you left off"
-              onChange={(resumes) => window.hub.setResumeWhereLeftOff(resumes)}
+              onChange={(resumes) => tell(commands.setResumeWhereLeftOff(resumes))}
             />
           }
         />
@@ -67,7 +69,7 @@ export function PlatformsTab({ state }: Props) {
       <SettingsGroup
         title="Order, visibility and sign-in"
         action={
-          <ActionButton look="plain" onClick={() => window.hub.select(ADD_PLATFORM_VIEW_ID)}>
+          <ActionButton look="plain" onClick={() => tell(commands.select(ADD_PLATFORM_VIEW_ID))}>
             <Icon id="add" />
             Add platform
           </ActionButton>
@@ -100,9 +102,11 @@ export function PlatformsTab({ state }: Props) {
                   os={state.window.os}
                   expanded={expandedId === platform.id}
                   onToggle={() => setExpandedId(expandedId === platform.id ? null : platform.id)}
-                  onShownChange={(next) => window.hub.setPlatformShown(platform.id, next)}
+                  onShownChange={(shown) => tell(commands.setPlatformShown(platform.id, shown))}
                   signsOutOnQuit={signOutOnQuitIds.includes(platform.id)}
-                  onSignsOutOnQuitChange={(next) => window.hub.setSignOutOnQuit(platform.id, next)}
+                  onSignsOutOnQuitChange={(signsOut) =>
+                    tell(commands.setSignOutOnQuit(platform.id, signsOut))
+                  }
                   onMoveUp={() => move(index, index - 1)}
                   onMoveDown={() => move(index, index + 1)}
                 />

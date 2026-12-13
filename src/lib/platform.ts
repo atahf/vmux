@@ -1,10 +1,7 @@
-import { isOverlayPage, type PlatformId } from "@/lib/ipc";
+import type { Platform } from "@/lib/bindings.gen";
+import { isOverlayPage } from "@/lib/overlay";
 
-export type Platform = {
-  readonly id: PlatformId;
-  readonly name: string;
-  readonly home: string;
-};
+export type { Platform };
 
 export const MAX_PLATFORM_ID_LENGTH = 40;
 export const MAX_PLATFORM_NAME_LENGTH = 60;

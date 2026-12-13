@@ -11,6 +11,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
+use specta::Type;
 use tauri::Url;
 
 use crate::pages::overlay_page::OverlayPage;
@@ -18,7 +19,7 @@ use crate::pages::overlay_page::OverlayPage;
 pub const MAX_PLATFORM_ID_LENGTH: usize = 40;
 pub const MAX_PLATFORM_NAME_LENGTH: usize = 60;
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Type, Clone, Debug, PartialEq, Eq)]
 pub struct Platform {
     pub id: String,
     pub name: String,
@@ -141,7 +142,7 @@ pub fn is_one_of_vmuxs_own_addresses(url: &Url) -> bool {
         || HOSTS_VMUX_SERVES_ITS_OWN_PAGES_ON.contains(&host.as_str())
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+#[derive(Serialize, Type, Clone, Debug, PartialEq, Eq)]
 pub struct PageAddress {
     pub host: String,
     pub secure: bool,
