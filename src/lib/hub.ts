@@ -1,6 +1,6 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 
-import { commands, events, type HubIconsEvent, type HubState } from "@/lib/bindings";
+import { commands, events, type HubIconsEvent, type HubState } from "@/lib/bindings.gen";
 
 export type PlatformIcons = HubIconsEvent;
 

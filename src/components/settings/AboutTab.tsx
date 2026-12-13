@@ -3,7 +3,7 @@ import { LockVmuxRow } from "@/components/settings/LockVmuxRow";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
 import { UpdateStatus } from "@/components/settings/UpdateStatus";
 import { Switch } from "@/components/Switch";
-import { commands, type HubState } from "@/lib/bindings";
+import { commands, type HubState } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 
 const CARD_BACKGROUND =

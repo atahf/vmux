@@ -12,7 +12,7 @@ import {
   useHiddenPlatformIds,
   useSignOutOnQuitPlatformIds,
 } from "@/hooks/useShownPlatforms";
-import { commands, type HubState } from "@/lib/bindings";
+import { commands, type HubState } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 import { ADD_PLATFORM_VIEW_ID } from "@/lib/overlay";
 

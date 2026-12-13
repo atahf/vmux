@@ -1,4 +1,4 @@
-import type { HubState } from "@/lib/bindings";
+import type { HubState } from "@/lib/bindings.gen";
 import type { PlatformIcons } from "@/lib/hub";
 
 export type HubPage = "chrome" | "overlay" | "prompt";

@@ -1,6 +1,6 @@
 import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 

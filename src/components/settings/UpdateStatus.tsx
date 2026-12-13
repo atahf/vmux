@@ -1,5 +1,5 @@
 import { ActionButton } from "@/components/ActionButton";
-import { commands, type UpdateState } from "@/lib/bindings";
+import { commands, type UpdateState } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import { tell } from "@/lib/hub";
 

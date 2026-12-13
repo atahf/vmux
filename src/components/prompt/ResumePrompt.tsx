@@ -1,5 +1,5 @@
 import { PromptBar } from "@/components/prompt/PromptBar";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 import type { ShownPlatformUnlessTheHubDroppedIt } from "@/lib/platforms";
 

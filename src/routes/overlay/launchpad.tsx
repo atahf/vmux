@@ -15,7 +15,7 @@ import { NothingShown } from "@/components/NothingShown";
 import { Overlay, useOverlay } from "@/components/Overlay";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { useEveryPlatform, useShownPlatforms } from "@/hooks/useShownPlatforms";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";
 

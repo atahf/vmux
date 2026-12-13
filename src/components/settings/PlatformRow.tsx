@@ -5,7 +5,7 @@ import { Keys } from "@/components/Keys";
 import { PlatformIcon } from "@/components/PlatformIcon";
 import { PlatformDataActions } from "@/components/settings/PlatformDataActions";
 import { Switch } from "@/components/Switch";
-import { commands, type Os } from "@/lib/bindings";
+import { commands, type Os } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import { tell } from "@/lib/hub";
 import { MAX_PLATFORM_NAME_LENGTH } from "@/lib/platform";

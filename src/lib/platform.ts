@@ -1,4 +1,4 @@
-import type { Platform } from "@/lib/bindings";
+import type { Platform } from "@/lib/bindings.gen";
 import { isOverlayPage } from "@/lib/overlay";
 
 export type { Platform };

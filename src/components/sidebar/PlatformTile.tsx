@@ -2,7 +2,7 @@ import { type CSSProperties, useState } from "react";
 
 import { TILE } from "@/components/sidebar/tiles";
 import type { TileDragProps } from "@/hooks/useDragToReorder";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import { tell } from "@/lib/hub";
 import type { ShownPlatform } from "@/lib/platforms";

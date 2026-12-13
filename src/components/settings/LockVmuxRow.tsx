@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { SettingsRow } from "@/components/settings/SettingsGroup";
 import { Switch } from "@/components/Switch";
-import { commands, type Os } from "@/lib/bindings";
+import { commands, type Os } from "@/lib/bindings.gen";
 
 const ASKS_FOR: Record<Os, string> = {
   windows: "Windows Hello",

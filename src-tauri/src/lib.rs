@@ -53,7 +53,7 @@ fn ipc_builder() -> IpcBuilder<tauri::Wry> {
 
 #[cfg(any(debug_assertions, test))]
 fn bindings_path() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/bindings.ts")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/lib/bindings.gen.ts")
 }
 
 pub fn run() {
@@ -281,7 +281,7 @@ mod tests {
         let actual = fs::read_to_string(&target).unwrap_or_default();
         assert_eq!(
             actual, expected,
-            "src/lib/bindings.ts is out of date; run `bun run bindings` to regenerate it"
+            "src/lib/bindings.gen.ts is out of date; run `bun run bindings` to regenerate it"
         );
     }
 }

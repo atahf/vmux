@@ -1,6 +1,6 @@
 import { ActionButton } from "@/components/ActionButton";
 import { Icon } from "@/components/Icon";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 import { SETTINGS_VIEW_ID } from "@/lib/overlay";
 

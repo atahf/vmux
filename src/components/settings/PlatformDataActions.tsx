@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 
 import { ActionButton } from "@/components/ActionButton";
 import { PassphraseForm } from "@/components/settings/PassphraseForm";
-import { commands, type PlatformDataOutcome } from "@/lib/bindings";
+import { commands, type PlatformDataOutcome } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import type { ShownPlatform } from "@/lib/platforms";
 

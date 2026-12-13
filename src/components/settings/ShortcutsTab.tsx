@@ -1,6 +1,6 @@
 import { Keys } from "@/components/Keys";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsGroup";
-import type { HubState } from "@/lib/bindings";
+import type { HubState } from "@/lib/bindings.gen";
 import { type Accelerator, platformShortcut, shortcutsFor } from "@/lib/shortcuts";
 
 type Props = {

@@ -2,7 +2,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 
 
 import { WindowButtons } from "@/components/chrome/WindowButtons";
 import { useHubState } from "@/hooks/useHubState";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import { tell } from "@/lib/hub";
 

@@ -1,4 +1,4 @@
-import type { OverlayPage } from "@/lib/bindings";
+import type { OverlayPage } from "@/lib/bindings.gen";
 
 export const SETTINGS_VIEW_ID: OverlayPage = "settings";
 export const LAUNCHPAD_VIEW_ID: OverlayPage = "launchpad";

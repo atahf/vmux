@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import type { HubState } from "@/lib/bindings";
+import type { HubState } from "@/lib/bindings.gen";
 import type { PlatformIcons } from "@/lib/hub";
 import type { Platform } from "@/lib/platform";
 

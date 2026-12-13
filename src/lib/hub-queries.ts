@@ -1,6 +1,6 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 
-import { commands, type HubState } from "@/lib/bindings";
+import { commands, type HubState } from "@/lib/bindings.gen";
 import { onIcons, onState, type PlatformIcons } from "@/lib/hub";
 
 const HUB_STATE_KEY = ["hub-state"] as const;

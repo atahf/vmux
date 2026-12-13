@@ -1,7 +1,7 @@
 import { AddPlatformForm } from "@/components/add-platform/AddPlatformForm";
 import { CloseButton } from "@/components/CloseButton";
 import { Overlay, useOverlay } from "@/components/Overlay";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 
 export function AddPlatformDialog({ overSettings = false }: { overSettings?: boolean }) {

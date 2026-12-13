@@ -1,4 +1,5 @@
 * text=auto eol=lf
 
 bun.lock linguist-generated
+src/lib/bindings.gen.ts linguist-generated
 src/routeTree.gen.ts linguist-generated

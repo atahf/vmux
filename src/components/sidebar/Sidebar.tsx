@@ -7,7 +7,7 @@ import { VirtualList } from "@/components/VirtualList";
 import { useDragToReorder } from "@/hooks/useDragToReorder";
 import { useHubState } from "@/hooks/useHubState";
 import { useShownPlatforms } from "@/hooks/useShownPlatforms";
-import { commands, type NavAction } from "@/lib/bindings";
+import { commands, type NavAction } from "@/lib/bindings.gen";
 import { SIDEBAR_TILE_SIZE } from "@/lib/chrome-size";
 import { classes } from "@/lib/classes";
 import { tell } from "@/lib/hub";

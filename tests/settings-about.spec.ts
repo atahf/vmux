@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { UpdateState } from "@/lib/bindings";
+import type { UpdateState } from "@/lib/bindings.gen";
 
 import { expectCall, openHub, pushState, reply } from "./hub";
 

@@ -2,7 +2,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { Icon } from "@/components/Icon";
 import { NothingShown } from "@/components/NothingShown";
 import { useEveryPlatform, useShownPlatforms } from "@/hooks/useShownPlatforms";
-import { commands } from "@/lib/bindings";
+import { commands } from "@/lib/bindings.gen";
 import { tell } from "@/lib/hub";
 import { ADD_PLATFORM_VIEW_ID } from "@/lib/overlay";
 

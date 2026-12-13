@@ -3,7 +3,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { ActionButton } from "@/components/ActionButton";
 import { usePlatformIds } from "@/hooks/useShownPlatforms";
-import { type AddPlatformOutcome, commands } from "@/lib/bindings";
+import { type AddPlatformOutcome, commands } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import {
   homeUrlFrom,

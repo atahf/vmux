@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 
 import { WindowButtons } from "@/components/chrome/WindowButtons";
 import { useHubState } from "@/hooks/useHubState";
-import type { Os, PageAddress } from "@/lib/bindings";
+import type { Os, PageAddress } from "@/lib/bindings.gen";
 import { classes } from "@/lib/classes";
 import { distinctPlatformName } from "@/lib/platform";
 
