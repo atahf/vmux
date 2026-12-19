@@ -71,7 +71,7 @@ privately.
 ## Building from source
 
 vmux is built with [Tauri](https://tauri.app): React pages in `src` and a Rust core in
-`src-tauri`. You need [Bun](https://bun.sh) 1.4.5, [Rust](https://rustup.rs) stable and
+`src-tauri`. You need [Bun](https://bun.sh) 1.5.0, [Rust](https://rustup.rs) stable and
 [Tauri's prerequisites](https://tauri.app/start/prerequisites/) for your system.
 
 ```sh

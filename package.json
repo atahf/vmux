@@ -22,18 +22,18 @@
     "typecheck": "bun check -b",
     "test": "bun test --tsconfig-override tsconfig.bun.json src scripts",
     "test:ui": "playwright test",
-    "format:check": "oxfmt --check",
-    "format:fix": "oxfmt",
-    "lint:check": "oxlint src scripts tests .changeset *.config.ts",
-    "lint:fix": "oxlint --fix src scripts tests .changeset *.config.ts",
+    "format:check": "bun fmt --check",
+    "format:fix": "bun fmt",
+    "lint:check": "bun lint src scripts tests .changeset *.config.ts",
+    "lint:fix": "bun lint --fix src scripts tests .changeset *.config.ts",
     "changeset": "changeset",
-    "release:version": "changeset version && bun scripts/cargo-version.ts && oxfmt",
+    "release:version": "changeset version && bun scripts/cargo-version.ts && bun fmt",
     "release:tag": "changeset git-tag",
     "actions:lock": "gh actions-lock",
     "actions:verify": "gh actions-lock --verify --fail-on-warning",
-    "site:format:check": "oxfmt --check docs",
-    "site:lint:check": "oxlint docs",
-    "site:lint:fix": "oxlint --fix docs"
+    "site:format:check": "bun fmt --check docs",
+    "site:lint:check": "bun lint --flavor oxlint docs",
+    "site:lint:fix": "bun lint --flavor oxlint --fix docs"
   },
   "devDependencies": {
     "@changesets/cli": "3.2.0",
@@ -45,21 +45,18 @@
     "@tanstack/router-plugin": "1.170.1",
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/cli": "2.13.1",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "fuse.js": "7.5.0",
-    "oxfmt": "0.82.0",
-    "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
     "vite": "8.4.2"
   },
   "engines": {
-    "bun": "1.4.5"
+    "bun": "1.5.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.5.0"
 }
