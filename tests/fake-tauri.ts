@@ -62,18 +62,18 @@ export function installFakeTauri(setup: FakeTauriSetup): void {
       callbacks.delete(id);
     },
     convertFileSrc: (path: string): string => path,
-    invoke: async (cmd: string, args: Record<string, unknown> = {}): Promise<unknown> => {
+    invoke: (cmd: string, args: Record<string, unknown> = {}): Promise<unknown> => {
       if (cmd === "plugin:event|listen") {
         const event = String(args.event);
         const handler = Number(args.handler);
         listeners.set(event, [...(listeners.get(event) ?? []), handler]);
-        return handler;
+        return Promise.resolve(handler);
       }
-      if (cmd === "plugin:event|unlisten") return null;
+      if (cmd === "plugin:event|unlisten") return Promise.resolve(null);
       calls.push({ cmd, args: JSON.parse(JSON.stringify(args)) as Record<string, unknown> });
       const answer = answers[cmd];
-      if (answer) return answer();
-      return replies[cmd] ?? null;
+      if (answer) return Promise.resolve(answer());
+      return Promise.resolve(replies[cmd] ?? null);
     },
   };
 
